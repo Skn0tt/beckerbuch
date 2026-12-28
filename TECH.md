@@ -23,7 +23,7 @@
 | Auth                 | Hand-rolled: argon2id passwords, signed cookie sessions, invite tokens |
 | Image storage        | **Netlify Blobs**                                                      |
 | Search               | Postgres FTS (`tsvector` + weights) + `pg_trgm` for fuzzy              |
-| Shopping list        | `/shop` PWA surface; IndexedDB cache + mutation outbox for offline check-off |
+| Shopping list        | Parked `/shop` PWA surface; hidden while `SHOPPING_LIST_ENABLED` is false |
 | Bring! integration   | Legacy public handoff routes emitting schema.org Recipe JSON-LD        |
 | Tests                | **Playwright** end-to-end (only — no unit tests in v1)                 |
 | Test runtime         | **Testcontainers** launches Postgres in Playwright `globalSetup`; the test process owns the DB lifecycle. No `docker-compose.yml`. |
@@ -269,7 +269,11 @@ similarity is at least `SHOP_ICON_SIMILARITY_THRESHOLD` (default
 (`loading="lazy"`). Tap a tile to check it off. Long-press or
 right-click opens a menu with Remove.
 
-MCP exposes the same table: `kochbuch_get_shopping_list` returns
+The `/shop` route, nav entries, Finalise append, and MCP tools
+`kochbuch_get_shopping_list` / `kochbuch_update_shopping_list` stay in
+the tree and are gated by `SHOPPING_LIST_ENABLED` in
+`app/lib/features.ts`. While that flag is false, `/shop` returns 404
+and the tools are not registered. When enabled, MCP returns
 `{ items: [{ id, displayText, checked, source, updatedAt }] }`, and
 `kochbuch_update_shopping_list` applies `add`, `set_checked`, `remove`,
 or `clear_checked`. Adds from MCP are `source: manual`. Finalise stays

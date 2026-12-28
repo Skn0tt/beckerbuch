@@ -11,8 +11,8 @@
 
 Our flat keeps a growing list of recipes we like. Once a week we sit down,
 pick a handful for the coming days, scale them up or down, and turn that into
-a single combined shopping list. We shop from the in-app list, including
-offline in the supermarket, and go shop.
+a single combined shopping list. We hand that list to Bring! and go shop.
+An in-app Shop tab exists in the code, but it is parked and hidden.
 When we come home, the recipes we just shopped for are "in stock" — anyone in
 the flat can grab one, cook it, and tick it off.
 
@@ -39,7 +39,7 @@ Everything in v1 sits behind login. There is no public surface.
 | **User**           | A person. Belongs to exactly one flat in v1.                               |
 | **Recipe**         | A reusable definition: name, ingredients at a base quantity, steps.        |
 | **Draft**          | The single in-progress shopping list for the flat.                         |
-| **Shopping list**  | The running buy-list: recipe lines from Finalise plus household items. Check-off is per line. |
+| **Shopping list**  | The combined buy-list produced by Finalise. The in-app `/shop` surface is parked and hidden. |
 | **In stock**       | Recipes the flat currently has the ingredients for. The "ready to cook" board. |
 | **Cooked history** | A log of what got cooked, when, and by whom.                               |
 
@@ -140,12 +140,11 @@ The draft shows two views side by side (or stacked on mobile):
 
 - **Recipes in this draft** — the human-meaningful list.
 - **Combined shopping list** — ingredients across all recipes, summed and
-  deduplicated by `(item, unit)`. This is the preview of what will land on
-  the Shop tab after Finalise.
+  deduplicated by `(item, unit)`. This is the preview of what Finalise
+  will hand to Bring!.
 
 > **Out of scope for v1:** ad-hoc non-recipe items in the list (e.g. toilet
-> paper). The list is purely the union of recipe ingredients. If we want
-> household items, we add them on the Shop tab.
+> paper). The list is purely the union of recipe ingredients.
 
 ### 4.3 Finalising
 
@@ -154,38 +153,21 @@ When we're ready to shop, one person hits **Finalise**.
 Finalising:
 
 1. Snapshots the combined shopping list.
-2. Adds the combined ingredient lines to the in-app shopping list (see §4.4).
-3. Moves every recipe in the draft into **In stock** (carrying its target
+2. Moves every recipe in the draft into **In stock** (carrying its target
    quantity and assigned cook, if any).
-4. Empties the draft so the next planning cycle can start clean.
-5. Opens the Bring! handoff, where **Send to Bring!** imports that batch.
+3. Empties the draft so the next planning cycle can start clean.
+4. Opens the Bring! handoff, where **Send to Bring!** imports that batch.
 
 ### 4.4 Shopping list
 
-Finalise appends the combined buyable lines to the flat's running
-shopping list (`/shop`). Household items such as toilet paper can be
-added by hand on the same list. Check-off is per line, not per recipe.
-On the Shop tab each line is a tappable tile, like Bring: tap the box
-to mark it bought. Long-press or right-click opens a menu to remove
-the item. Each tile can show an icon. Icon descriptions are
-embedded with the same model as ingredient dedup, and a line gets the
-nearest icon when that match is close enough. Otherwise the tile stays
-text-only. The SVG for an icon is fetched only when that tile is shown.
+The in-app Shop tab (`/shop`) and the matching MCP tools
+(`kochbuch_get_shopping_list` / `kochbuch_update_shopping_list`) are
+parked: the code stays, `SHOPPING_LIST_ENABLED` in `app/lib/features.ts`
+keeps them hidden, and `/shop` returns 404. Flip that flag to restore
+the tab, the tools, and Finalise filling the in-app list.
 
-The Shop tab is installable as a PWA. After the list has been opened
-once online, check-off and adding items keep working offline; pending
-changes sync when the phone is back online. One person shopping at a
-time is the normal case, so the client keeps a local copy plus a
-mutation queue rather than a CRDT.
-
-Finalise opens the public handoff page (`/h/:flatId`). That page is
-what Bring! imports. The in-app list is filled at the same time, and
-the household can ignore it while they still shop in Bring!.
-
-Agents can read and edit the same list over MCP:
-`kochbuch_get_shopping_list` / `kochbuch_update_shopping_list`
-(add a household item, check or uncheck a line, remove a line, clear
-checked lines). Finalise itself stays UI-only.
+Until then, Finalise opens the public handoff page (`/h/:flatId`). That
+page is what Bring! imports.
 
 The handoff page also shows a **combined shopping list** on top that
 merges near-duplicate ingredients across recipes (e.g. `"300 g tomato"`
@@ -240,8 +222,8 @@ view of it yet. Agents can pull a flat-scoped dump via the MCP tool
 cooked — with cook/recipe names on each cooked row) and analyze locally.
 Live Draft / In stock state is separate: `kochbuch_get_plan` /
 `kochbuch_update_plan` (finalise / Bring! handoff remains UI-only).
-The running shopping list is `kochbuch_get_shopping_list` /
-`kochbuch_update_shopping_list`.
+The shopping-list MCP tools stay unregistered while the Shop tab is
+parked.
 
 ## 5. Users & access
 
@@ -297,8 +279,8 @@ attribution, forking into another flat's collection.
 
 ## 9. Glossary
 
-- **Shopping list** — the running in-app buy list on `/shop`, including
-  household items and offline check-off.
+- **Shopping list** — the combined buy list produced by Finalise. The
+  in-app `/shop` surface is parked and hidden.
 - **Base quantity** — the serving size a recipe's ingredients are written
   for (e.g. "serves 4"). The default starting point when the recipe is
   added to the draft.

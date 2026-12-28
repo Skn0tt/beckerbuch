@@ -47,6 +47,7 @@ import { UserAvatar } from "./user-avatar";
 import { CombinedList } from "./combined-list";
 import { usePlannedIngredientSearch } from "./planned-ingredient-search";
 import type { KitchenEntry, KitchenMember } from "../lib/kitchen-data";
+import { SHOPPING_LIST_ENABLED } from "../lib/features";
 
 type Lane = "draft" | "stock";
 const kitchenMobileQuery = "(max-width: 48em)";
@@ -977,14 +978,16 @@ export function KitchenSidebar({
         overflowY: "auto",
       }}
     >
-      <Button
-        component={Link}
-        to="/shop"
-        variant="light"
-        data-testid="sidebar-shop-link"
-      >
-        Shopping list
-      </Button>
+      {SHOPPING_LIST_ENABLED ? (
+        <Button
+          component={Link}
+          to="/shop"
+          variant="light"
+          data-testid="sidebar-shop-link"
+        >
+          Shopping list
+        </Button>
+      ) : null}
 
       <Stack gap="xs">
         <Title order={4}>

@@ -13,6 +13,7 @@ import { Link, Outlet, redirect, useLocation, useNavigate } from "react-router";
 import type { Route } from "./+types/_app";
 import { tryGetAuthedContext } from "../auth/require";
 import { UserAvatar } from "../components/user-avatar";
+import { SHOPPING_LIST_ENABLED } from "../lib/features";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const ctx = await tryGetAuthedContext(request);
@@ -54,12 +55,16 @@ export function shouldRevalidate({
 const MOBILE_NAV = [
   { to: "/", label: "Recipes", end: true },
   { to: "/kitchen", label: "Kitchen" },
-  { to: "/shop", label: "Shop" },
+  ...(SHOPPING_LIST_ENABLED ? [{ to: "/shop", label: "Shop" }] : []),
 ];
 
 // Top-level destinations reachable from the mobile tab bar. On these there is
 // nowhere to go "back" to, so the header back arrow is hidden.
-const TOP_LEVEL_ROUTES = new Set(["/", "/kitchen", "/shop"]);
+const TOP_LEVEL_ROUTES = new Set([
+  "/",
+  "/kitchen",
+  ...(SHOPPING_LIST_ENABLED ? ["/shop"] : []),
+]);
 
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { user, flat } = loaderData;
@@ -118,16 +123,18 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
             </Anchor>
           </Group>
           <Group gap="sm">
-            <Anchor
-              component={Link}
-              to="/shop"
-              prefetch="intent"
-              visibleFrom="md"
-              fw={location.pathname === "/shop" ? 600 : 400}
-              data-testid="desktop-shop-link"
-            >
-              Shop
-            </Anchor>
+            {SHOPPING_LIST_ENABLED ? (
+              <Anchor
+                component={Link}
+                to="/shop"
+                prefetch="intent"
+                visibleFrom="md"
+                fw={location.pathname === "/shop" ? 600 : 400}
+                data-testid="desktop-shop-link"
+              >
+                Shop
+              </Anchor>
+            ) : null}
             <VisuallyHidden data-testid="current-user">
               {user.displayName}
             </VisuallyHidden>

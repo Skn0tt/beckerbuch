@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { login } from "./login";
 import { geminiEmbeddingHandler } from "./mock-handlers";
+import { SHOPPING_LIST_ENABLED } from "../app/lib/features";
 
 test.beforeEach(async ({ mocks }) => {
   await mocks.route(
@@ -28,7 +29,26 @@ async function createPasta(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
 }
 
+test("shop tab and /shop stay hidden while the list is parked", async ({
+  page,
+  flat,
+}) => {
+  test.skip(SHOPPING_LIST_ENABLED, "shopping list is enabled");
+  await login(page, flat.user);
+  await expect(page.getByTestId("desktop-shop-link")).toHaveCount(0);
+  await expect(page.getByTestId("sidebar-shop-link")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Shop" })).toHaveCount(0);
+  const hidden = await page.goto("/shop");
+  expect(hidden?.status()).toBe(404);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Shop" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Kitchen" })).toBeVisible();
+});
+
 test("shop tab is reachable and starts empty", async ({ page, flat }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await login(page, flat.user);
   await page.getByTestId("desktop-shop-link").click();
   await expect(page).toHaveURL("/shop");
@@ -42,6 +62,7 @@ test("household item can be added, checked off, and cleared", async ({
   page,
   flat,
 }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await login(page, flat.user);
   await page.goto("/shop");
   await page.getByTestId("shopping-add-input").fill("Toilet paper");
@@ -65,6 +86,7 @@ test("check-off stays put while a slower reload is still in flight", async ({
   page,
   flat,
 }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await login(page, flat.user);
   await page.goto("/shop");
   await page.getByTestId("shopping-add-input").fill("Milk");
@@ -125,6 +147,7 @@ test("check-off stays put while a slower reload is still in flight", async ({
 });
 
 test("long-press menu removes an item", async ({ page, flat }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await login(page, flat.user);
   await page.goto("/shop");
   await page.getByTestId("shopping-add-input").fill("Soap");
@@ -144,6 +167,7 @@ test("finalise puts recipe ingredients on the shopping list", async ({
   page,
   flat,
 }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await login(page, flat.user);
   await createPasta(page);
   await page.getByRole("button", { name: "+ Add to draft" }).click();
@@ -162,6 +186,7 @@ test("finalise puts recipe ingredients on the shopping list", async ({
 });
 
 test("unknown items show no icon", async ({ page, flat }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await login(page, flat.user);
   await page.goto("/shop");
   await page.getByTestId("shopping-add-input").fill("fnord widget");
@@ -171,6 +196,7 @@ test("unknown items show no icon", async ({ page, flat }) => {
 });
 
 test("shop tab works on a phone viewport", async ({ page, flat }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, flat.user);
   await page.getByRole("link", { name: "Shop" }).click();
@@ -187,6 +213,7 @@ test("checking off still works offline after the list was loaded", async ({
   flat,
   context,
 }) => {
+  test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
   await login(page, flat.user);
   await page.goto("/shop");
   await page.getByTestId("shopping-add-input").fill("Bananas");
@@ -224,7 +251,8 @@ test("checking off still works offline after the list was loaded", async ({
 test("manifest and service worker are served", async ({ request }) => {
   const sw = await request.get("/sw.js");
   expect(sw.ok()).toBe(true);
-  expect(await sw.text()).toContain("beckerbuch-shell-v3");
+  expect(await sw.text()).toContain("beckerbuch-shell-v4");
+  expect(await sw.text()).toContain("SHOPPING_LIST_ENABLED = false");
   const offline = await request.get("/offline-shop.html");
   expect(offline.ok()).toBe(true);
 });
