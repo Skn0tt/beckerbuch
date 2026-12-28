@@ -2,7 +2,7 @@
    keys ignore cookies, so one session could otherwise see another's
    /shop document. Offline navigations to /shop get a static IndexedDB
    page instead. */
-const CACHE = "beckerbuch-shell-v2";
+const CACHE = "beckerbuch-shell-v3";
 const OFFLINE_SHOP = "/offline-shop.html";
 
 self.addEventListener("install", (event) => {

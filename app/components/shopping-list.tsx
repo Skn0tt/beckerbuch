@@ -199,8 +199,7 @@ export function ShoppingList({
 
   return (
     <Stack gap="md" data-testid="shopping-list">
-      <Group justify="space-between" align="baseline">
-        <Title order={2}>Shopping list</Title>
+      <Group justify="flex-end">
         <Text size="sm" c="dimmed" data-testid="shopping-list-count">
           {openItems.length} open
         </Text>

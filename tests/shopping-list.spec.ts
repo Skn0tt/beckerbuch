@@ -32,7 +32,7 @@ test("shop tab is reachable and starts empty", async ({ page, flat }) => {
   await login(page, flat.user);
   await page.getByTestId("desktop-shop-link").click();
   await expect(page).toHaveURL("/shop");
-  await expect(page.getByRole("heading", { name: "Shopping list" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Shopping list" })).toHaveCount(0);
   await expect(
     page.getByText("Nothing on the list yet. Finalise a draft or add a household item."),
   ).toBeVisible();
@@ -188,7 +188,14 @@ test("checking off still works offline after the list was loaded", async ({
   await login(page, flat.user);
   await page.goto("/shop");
   await page.getByTestId("shopping-add-input").fill("Bananas");
+  const added = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/shop") &&
+      response.request().method() === "POST" &&
+      response.ok(),
+  );
   await page.getByTestId("shopping-add-button").click();
+  await added;
   await expect(page.getByText("Bananas")).toBeVisible();
 
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -198,7 +205,7 @@ test("checking off still works offline after the list was loaded", async ({
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Shopping list" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Shopping list" })).toHaveCount(0);
   await expect(page.getByText("Bananas")).toBeVisible();
   await expect(page.getByTestId("shopping-offline")).toBeVisible();
 
@@ -214,7 +221,7 @@ test("checking off still works offline after the list was loaded", async ({
 test("manifest and service worker are served", async ({ request }) => {
   const sw = await request.get("/sw.js");
   expect(sw.ok()).toBe(true);
-  expect(await sw.text()).toContain("beckerbuch-shell-v2");
+  expect(await sw.text()).toContain("beckerbuch-shell-v3");
   const offline = await request.get("/offline-shop.html");
   expect(offline.ok()).toBe(true);
 });

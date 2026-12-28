@@ -390,10 +390,13 @@ A tile shows a small icon when the item is close to a known icon
 description; otherwise it stays text-only. Long-press or right-click
 opens a small menu with **Remove**.
 
+The page has no title of its own. On a phone the **Shop** tab
+already says where you are; on desktop the header **Shop** link does.
+
 ```
 MOBILE                                 DESKTOP
 ┌──────────────────┐                  ┌──────────────────────────────────────────────┐
-│ Shopping list  2 │                  │ Shopping list                         2 open │
+│           2 open │                  │                                       2 open │
 │ [ Toilet paper ] │                  │ Add item [ Toilet paper ________ ] [Add]     │
 │ [Add]            │                  │ ┌──────────┐ ┌──────────┐ ┌──────────┐      │
 │ ┌──────┐ ┌──────┐│                  │ │ 400 g    │ │ Toilet   │ │ milk     │      │
