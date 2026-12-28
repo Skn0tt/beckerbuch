@@ -1,9 +1,10 @@
 /* Shopping-list offline shell. Do not cache authenticated HTML: Cache
    keys ignore cookies, so one session could otherwise see another's
    /shop document. Offline navigations to /shop get a static IndexedDB
-   page instead. */
-const CACHE = "beckerbuch-shell-v3";
+   page instead. Keep SHOPPING_LIST_ENABLED in sync with app/lib/features.ts. */
+const CACHE = "beckerbuch-shell-v4";
 const OFFLINE_SHOP = "/offline-shop.html";
+const SHOPPING_LIST_ENABLED = false;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -48,7 +49,11 @@ self.addEventListener("fetch", (event) => {
 
   // Leave data/API requests alone so they stay on the normal browser
   // path (and so Playwright route mocks still see them).
-  if (req.mode === "navigate" && url.pathname === "/shop") {
+  if (
+    SHOPPING_LIST_ENABLED &&
+    req.mode === "navigate" &&
+    url.pathname === "/shop"
+  ) {
     event.respondWith(
       (async () => {
         try {

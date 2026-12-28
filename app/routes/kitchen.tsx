@@ -33,6 +33,7 @@ import {
   setPortions,
 } from "../lib/kitchen";
 import { snapshotDedupForFlat } from "../lib/dedup-snapshot";
+import { SHOPPING_LIST_ENABLED } from "../lib/features";
 import { appendFinalisedItemsToShoppingList } from "../lib/shopping-list";
 import {
   FinaliseButton,
@@ -224,10 +225,12 @@ export async function action({ request }: Route.ActionArgs) {
     } catch (err) {
       console.warn("[finalise] dedup snapshot failed:", err);
     }
-    try {
-      await appendFinalisedItemsToShoppingList(ctx.flat.id);
-    } catch (err) {
-      console.warn("[finalise] shopping list append failed:", err);
+    if (SHOPPING_LIST_ENABLED) {
+      try {
+        await appendFinalisedItemsToShoppingList(ctx.flat.id);
+      } catch (err) {
+        console.warn("[finalise] shopping list append failed:", err);
+      }
     }
     return redirect(`/h/${ctx.flat.id}`);
   }

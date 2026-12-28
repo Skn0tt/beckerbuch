@@ -36,6 +36,7 @@ import {
   setShoppingListItemChecked,
   type ShoppingListItemView,
 } from "../lib/shopping-list";
+import { SHOPPING_LIST_ENABLED } from "../lib/features";
 
 const UUID_SCHEMA = z.guid("Recipe id must be a UUID.");
 const INSTANCE_UUID = z.guid("Instance id must be a UUID.");
@@ -784,39 +785,41 @@ async function handle(request: Request): Promise<Response> {
     },
   );
 
-  server.registerTool(
-    "kochbuch_get_shopping_list",
-    {
-      title: "Get the shopping list",
-      description:
-        "Return the flat's running shopping list: recipe lines from Finalise plus household items. " +
-        SHOPPING_LIST_SHAPE_DOC,
-      inputSchema: {},
-    },
-    async () => {
-      const items = await loadShoppingList(ctx.flat.id);
-      return jsonResult(shoppingListPayload(items));
-    },
-  );
+  if (SHOPPING_LIST_ENABLED) {
+    server.registerTool(
+      "kochbuch_get_shopping_list",
+      {
+        title: "Get the shopping list",
+        description:
+          "Return the flat's running shopping list: recipe lines from Finalise plus household items. " +
+          SHOPPING_LIST_SHAPE_DOC,
+        inputSchema: {},
+      },
+      async () => {
+        const items = await loadShoppingList(ctx.flat.id);
+        return jsonResult(shoppingListPayload(items));
+      },
+    );
 
-  server.registerTool(
-    "kochbuch_update_shopping_list",
-    {
-      title: "Update the shopping list",
-      description:
-        "Mutate the running shopping list. Actions: add (displayText), " +
-        "set_checked (itemId + checked), remove (itemId), clear_checked. " +
-        "On success returns { ok, list, ... } where list matches kochbuch_get_shopping_list. " +
-        SHOPPING_LIST_SHAPE_DOC,
-      inputSchema: updateShoppingListInput,
-    },
-    async (args) => {
-      const result = await applyShoppingListUpdate(ctx.flat.id, args);
-      if (!result.ok) return toolError(result.error);
-      const items = await loadShoppingList(ctx.flat.id);
-      return jsonResult({ ...result, list: shoppingListPayload(items) });
-    },
-  );
+    server.registerTool(
+      "kochbuch_update_shopping_list",
+      {
+        title: "Update the shopping list",
+        description:
+          "Mutate the running shopping list. Actions: add (displayText), " +
+          "set_checked (itemId + checked), remove (itemId), clear_checked. " +
+          "On success returns { ok, list, ... } where list matches kochbuch_get_shopping_list. " +
+          SHOPPING_LIST_SHAPE_DOC,
+        inputSchema: updateShoppingListInput,
+      },
+      async (args) => {
+        const result = await applyShoppingListUpdate(ctx.flat.id, args);
+        if (!result.ok) return toolError(result.error);
+        const items = await loadShoppingList(ctx.flat.id);
+        return jsonResult({ ...result, list: shoppingListPayload(items) });
+      },
+    );
+  }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

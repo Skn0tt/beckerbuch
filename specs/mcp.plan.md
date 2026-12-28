@@ -2,7 +2,7 @@
 
 ## Application Overview
 
-The MCP server exposes OAuth-protected cookbook tools for external clients, including recipe creation, search, retrieval, editing, image handling, Draft / In stock plan read/write, shopping-list read/write, analysis-table export, discovery metadata, dynamic client registration, refresh-token rotation, and consent decisions.
+The MCP server exposes OAuth-protected cookbook tools for external clients, including recipe creation, search, retrieval, editing, image handling, Draft / In stock plan read/write, analysis-table export, discovery metadata, dynamic client registration, refresh-token rotation, and consent decisions. Shopping-list tools stay unregistered while the Shop tab is parked.
 
 ## Test Scenarios
 
@@ -491,6 +491,11 @@ The MCP server exposes OAuth-protected cookbook tools for external clients, incl
   6. Second flat's MCP client cannot see or mutate the first flat's plan instances.
 
 ### 7. MCP Shopping list
+
+**Parked** while `SHOPPING_LIST_ENABLED` is false. The live assertion is
+that `kochbuch_get_shopping_list` and `kochbuch_update_shopping_list`
+are absent from `listTools`. The scenarios below apply again when the
+flag is turned back on.
 
 **Seed:** `tests/fixtures.ts` (flat fixture)
 

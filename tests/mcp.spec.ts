@@ -7,6 +7,7 @@ import { test, expect } from "./fixtures";
 import { login } from "./login";
 import { geminiEmbeddingHandler } from "./mock-handlers";
 import type { Proxy } from "./playwright-mocks/src";
+import { SHOPPING_LIST_ENABLED } from "../app/lib/features";
 
 // Set per-test from the `baseURL` fixture. Lives at module scope so
 // the many helpers below don't all need plumbing — see beforeEach.
@@ -2123,10 +2124,28 @@ test.describe("MCP server", () => {
     list: ShoppingListBody;
   };
 
+  test("shopping list tools stay hidden while the list is parked", async ({
+    page,
+    flat,
+  }) => {
+    test.skip(SHOPPING_LIST_ENABLED, "shopping list is enabled");
+    await login(page, flat.user);
+    const result = await runOAuthFlow(page);
+    if (!result.ok) throw new Error("flow failed");
+    const client = await mcpClient(result.tokens.accessToken);
+    const listed = await client.listTools();
+    const names = listed.tools.map((tool) => tool.name);
+    expect(names).not.toContain("kochbuch_get_shopping_list");
+    expect(names).not.toContain("kochbuch_update_shopping_list");
+    expect(names).toContain("kochbuch_get_plan");
+    await client.close();
+  });
+
   test("get_shopping_list empty then add, check, and clear", async ({
     page,
     flat,
   }) => {
+    test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
     await login(page, flat.user);
     const result = await runOAuthFlow(page);
     if (!result.ok) throw new Error("flow failed");
@@ -2197,6 +2216,7 @@ test.describe("MCP server", () => {
   });
 
   test("shopping list remove and finalise lines", async ({ page, flat }) => {
+    test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
     await login(page, flat.user);
     const result = await runOAuthFlow(page);
     if (!result.ok) throw new Error("flow failed");
@@ -2254,6 +2274,7 @@ test.describe("MCP server", () => {
     flat,
     request,
   }) => {
+    test.skip(!SHOPPING_LIST_ENABLED, "shopping list is parked");
     await login(page, flat.user);
     const result = await runOAuthFlow(page);
     if (!result.ok) throw new Error("flow failed");

@@ -5,7 +5,9 @@ import { requireFlatMember } from "../auth/require";
 import { requireCsrf, csrfTokenForSession } from "../auth/csrf.server";
 import { isSameOrigin } from "../auth/origin";
 import { ShoppingList } from "../components/shopping-list";
+import { SHOPPING_LIST_ENABLED } from "../lib/features";
 import { firstMessage, formDataToObject } from "../lib/form";
+import { matchShopIcons } from "../lib/shop-icons";
 import {
   addShoppingListItem,
   clearCheckedShoppingListItems,
@@ -13,7 +15,12 @@ import {
   removeShoppingListItem,
   setShoppingListItemChecked,
 } from "../lib/shopping-list";
-import { matchShopIcons } from "../lib/shop-icons";
+
+function requireShoppingListEnabled() {
+  if (!SHOPPING_LIST_ENABLED) {
+    throw new Response("Not found.", { status: 404 });
+  }
+}
 
 const uuid = z.guid("Invalid item.");
 
@@ -36,6 +43,7 @@ const ActionSchema = z.discriminatedUnion("intent", [
 ]);
 
 export async function loader({ request }: Route.LoaderArgs) {
+  requireShoppingListEnabled();
   const ctx = await requireFlatMember(request);
   const items = await loadShoppingList(ctx.flat.id);
   const icons = await matchShopIcons(items.map((item) => item.displayText));
@@ -50,6 +58,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
+  requireShoppingListEnabled();
   if (!isSameOrigin(request)) {
     throw new Response("Bad origin.", { status: 403 });
   }

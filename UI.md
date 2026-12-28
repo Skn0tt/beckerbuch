@@ -18,11 +18,12 @@ list **or** a single recipe (master-detail in one pane), and a right
 sidebar with Draft + In stock (collapsible). Everything else — recipe
 edit, finalise, Bring! handoff, history, settings — opens as a modal.
 
-**Mobile = three bottom tabs.** `Recipes · Kitchen · Shop`. The Kitchen tab uses
+**Mobile = two bottom tabs.** `Recipes · Kitchen`. The Kitchen tab uses
 a segmented control to switch between Draft, In stock, and Ingredients
 (planned shopping summary over everything currently in stock), mirroring
 the desktop sidebar. Lower-frequency surfaces (history, settings, sign out)
 live behind the **⚙** icon in the top bar — same on both form factors.
+The Shop tab is parked and hidden.
 
 ```
 DESKTOP                                       MOBILE
@@ -35,7 +36,7 @@ DESKTOP                                       MOBILE
 │ selected recipe              │          │   │                  │
 │                              │          │   │                  │
 └──────────────────────────────┴──────────┘   ├──────────────────┤
-                                              │ Recipes │ Kitchen │ Shop │
+                                              │ Recipes │ Kitchen        │
                                               └──────────────────────────┘
 ```
 
@@ -377,16 +378,19 @@ DESKTOP (modal)                                       MOBILE (sheet)
 ```
 
 - "Finalise →" runs the transition (DESIGN.md §4.3) and opens the
-  Bring! handoff (§8b). The in-app list (§8) is filled too, and can
-  be ignored.
+  Bring! handoff (§8b).
 - No undo. The previous draft state is gone.
 
 ---
 
 ## 8. Shopping list
 
-**Purpose:** the in-store buy list. Finalise fills it, then opens the
-Bring! handoff instead, so the list can sit unused. Recipe
+**Parked.** The in-app Shop tab is hidden. `/shop` returns 404, and the
+mobile tab, desktop header link, and sidebar button are gone. The
+implementation stays in the tree behind `SHOPPING_LIST_ENABLED`.
+
+When restored, the purpose is the in-store buy list. Finalise fills it,
+then opens the Bring! handoff instead, so the list can sit unused. Recipe
 lines and household items share one Bring-like tile grid: add at the
 top, tap a tile to check it off, done tiles collect at the bottom.
 A tile shows a small icon when the item is close to a known icon
@@ -418,11 +422,11 @@ MOBILE                                 DESKTOP
 - Offline, the same screen stays usable after it has been loaded once
   online. A short banner says changes will sync later.
 
-## 8b. Bring! handoff (legacy)
+## 8b. Bring! handoff
 
-**Purpose:** the old public export page. Finalise no longer opens it.
-The page is public (`cookbook.app/h/<flat-id>`) so a parser can fetch
-it without cookies.
+**Purpose:** the public export page Finalise opens after the draft
+moves to in-stock. The page is public (`cookbook.app/h/<flat-id>`) so a
+parser can fetch it without cookies.
 
 ```
 DESKTOP / MOBILE (same layout)
