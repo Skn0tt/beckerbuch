@@ -691,11 +691,12 @@ export function FinaliseButton({
             <List.Item>Empty the draft</List.Item>
             {stockCount > 0 ? (
               <List.Item>
-                Send all {stockCount + draft.length} in-stock recipe(s) to the
-                handoff page — including {stockCount} already there
+                Add ingredients from all {stockCount + draft.length} in-stock
+                recipe(s) to the shopping list — including {stockCount} already
+                there
               </List.Item>
             ) : (
-              <List.Item>Open the Bring! handoff page</List.Item>
+              <List.Item>Add the ingredients to the shopping list</List.Item>
             )}
           </List>
           <Text size="sm" fw={500}>
@@ -976,6 +977,15 @@ export function KitchenSidebar({
         overflowY: "auto",
       }}
     >
+      <Button
+        component={Link}
+        to="/shop"
+        variant="light"
+        data-testid="sidebar-shop-link"
+      >
+        Shopping list
+      </Button>
+
       <Stack gap="xs">
         <Title order={4}>
           Draft <Text span c="dimmed" inherit>{draft.length}</Text>

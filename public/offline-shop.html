@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#E07856" />
+    <title>Shopping list</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        padding: 16px;
+      }
+      h1 { font-size: 1.4rem; margin: 0 0 8px; }
+      .banner { color: #b45309; margin: 0 0 16px; }
+      form { display: flex; gap: 8px; margin-bottom: 16px; }
+      input { flex: 1; font-size: 16px; padding: 8px; }
+      button { font-size: 16px; padding: 8px 12px; }
+      ul { list-style: none; padding: 0; margin: 0; }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 0;
+        border-bottom: 1px solid #ddd;
+      }
+      li.done label { text-decoration: line-through; opacity: 0.7; }
+      .muted { color: #666; }
+    </style>
+  </head>
+  <body>
+    <h1>Shopping list</h1>
+    <p class="banner" data-testid="shopping-offline">
+      Offline — you can keep checking items. Changes sync when you are back online.
+    </p>
+    <form id="add-form">
+      <input id="add-input" data-testid="shopping-add-input" placeholder="Toilet paper" />
+      <button type="submit" data-testid="shopping-add-button">Add</button>
+    </form>
+    <p class="muted" id="empty">Nothing on the list yet.</p>
+    <ul id="open"></ul>
+    <h2 id="done-heading" hidden>Done</h2>
+    <ul id="done"></ul>
+    <script>
+      const DB_NAME = "beckerbuch-shop";
+      const DB_VERSION = 1;
+      const CACHE_STORE = "cache";
+      const OUTBOX_STORE = "outbox";
+      const META_KEY = "current";
+
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(CACHE_STORE)) db.createObjectStore(CACHE_STORE);
+            if (!db.objectStoreNames.contains(OUTBOX_STORE)) {
+              db.createObjectStore(OUTBOX_STORE, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function txDone(tx) {
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function readCurrent() {
+        const db = await openDb();
+        const cache = await new Promise((resolve, reject) => {
+          const tx = db.transaction(CACHE_STORE, "readonly");
+          const req = tx.objectStore(CACHE_STORE).get(META_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return cache;
+      }
+
+      async function writeCurrent(cache) {
+        const db = await openDb();
+        const tx = db.transaction(CACHE_STORE, "readwrite");
+        tx.objectStore(CACHE_STORE).put(cache, META_KEY);
+        tx.objectStore(CACHE_STORE).put(cache, cache.flatId);
+        await txDone(tx);
+        db.close();
+      }
+
+      async function enqueue(op) {
+        const db = await openDb();
+        const tx = db.transaction(OUTBOX_STORE, "readwrite");
+        tx.objectStore(OUTBOX_STORE).put(op);
+        await txDone(tx);
+        db.close();
+      }
+
+      function applyOp(items, op) {
+        if (op.intent === "add") {
+          if (items.some((item) => item.id === op.itemId)) return items;
+          return items.concat([{
+            id: op.itemId,
+            displayText: op.displayText,
+            checked: false,
+            source: "manual",
+            updatedAt: new Date().toISOString(),
+          }]);
+        }
+        if (op.intent === "set-checked") {
+          return items.map((item) =>
+            item.id === op.itemId ? { ...item, checked: op.checked } : item,
+          );
+        }
+        if (op.intent === "remove") {
+          return items.filter((item) => item.id !== op.itemId);
+        }
+        return items.filter((item) => !item.checked);
+      }
+
+      let state = { flatId: "", csrfToken: "", items: [] };
+
+      function render() {
+        const open = state.items.filter((item) => !item.checked);
+        const done = state.items.filter((item) => item.checked);
+        const openEl = document.getElementById("open");
+        const doneEl = document.getElementById("done");
+        const empty = document.getElementById("empty");
+        const doneHeading = document.getElementById("done-heading");
+        openEl.innerHTML = "";
+        doneEl.innerHTML = "";
+        empty.hidden = state.items.length > 0;
+        doneHeading.hidden = done.length === 0;
+        for (const item of open) {
+          const li = document.createElement("li");
+          li.dataset.testid = "shopping-open-item";
+          const label = document.createElement("label");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.setAttribute("aria-label", "Check off " + item.displayText);
+          box.addEventListener("change", () => toggle(item));
+          label.append(box, document.createTextNode(item.displayText));
+          li.append(label);
+          openEl.append(li);
+        }
+        for (const item of done) {
+          const li = document.createElement("li");
+          li.className = "done";
+          li.dataset.testid = "shopping-done-item";
+          const label = document.createElement("label");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = true;
+          box.setAttribute("aria-label", "Uncheck " + item.displayText);
+          box.addEventListener("change", () => toggle(item));
+          label.append(box, document.createTextNode(item.displayText));
+          li.append(label);
+          doneEl.append(li);
+        }
+        if (done.length > 0) {
+          doneEl.dataset.testid = "shopping-done";
+        }
+      }
+
+      async function persist(op) {
+        state.items = applyOp(state.items, op);
+        await writeCurrent(state);
+        await enqueue(op);
+        render();
+      }
+
+      async function toggle(item) {
+        await persist({
+          id: crypto.randomUUID(),
+          intent: "set-checked",
+          itemId: item.id,
+          checked: !item.checked,
+        });
+      }
+
+      document.getElementById("add-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const input = document.getElementById("add-input");
+        const displayText = input.value.trim().replace(/\s+/g, " ");
+        if (!displayText) return;
+        input.value = "";
+        await persist({
+          id: crypto.randomUUID(),
+          intent: "add",
+          itemId: crypto.randomUUID(),
+          displayText,
+        });
+      });
+
+      window.addEventListener("online", () => {
+        location.reload();
+      });
+
+      readCurrent().then((cache) => {
+        if (cache) state = cache;
+        render();
+      });
+    </script>
+  </body>
+</html>

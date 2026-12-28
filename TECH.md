@@ -23,7 +23,8 @@
 | Auth                 | Hand-rolled: argon2id passwords, signed cookie sessions, invite tokens |
 | Image storage        | **Netlify Blobs**                                                      |
 | Search               | Postgres FTS (`tsvector` + weights) + `pg_trgm` for fuzzy              |
-| Bring! integration   | Server-rendered routes emitting schema.org Recipe JSON-LD              |
+| Shopping list        | `/shop` PWA surface; IndexedDB cache + mutation outbox for offline check-off |
+| Bring! integration   | Legacy public handoff routes emitting schema.org Recipe JSON-LD        |
 | Tests                | **Playwright** end-to-end (only — no unit tests in v1)                 |
 | Test runtime         | **Testcontainers** launches Postgres in Playwright `globalSetup`; the test process owns the DB lifecycle. No `docker-compose.yml`. |
 | CI                   | GitHub Actions: `lint` (eslint + `tsc --noEmit`) + Playwright on every PR |
@@ -239,6 +240,24 @@ Notes:
 - **Adding a status later** (e.g. "discarded without cooking") is a
   one-column nullable-timestamp migration plus an updated check
   constraint — no enum to extend.
+
+### 3.4 Shopping list
+
+```
+shopping_list_items
+  id            uuid pk                      -- client-generated for offline adds
+  flat_id       uuid fk → flats(id) on delete cascade
+  display_text  text not null                -- "400 g spaghetti" or "Toilet paper"
+  checked       boolean not null default false
+  source        text not null                -- 'manual' | 'finalise'
+  created_at    timestamptz default now()
+  updated_at    timestamptz default now()
+  checked_at    timestamptz                  -- nullable until checked
+```
+
+Finalise appends the current combined lines. Unchecked duplicates with
+the same display text are skipped. The `/shop` client mirrors this
+table into IndexedDB and queues mutations while offline.
 
 ---
 
@@ -641,8 +660,8 @@ Marking a stock entry as cooked is the symmetric one-liner:
 - Each per-row `UPDATE` re-asserts `finalised_at IS NULL` so a
   concurrent finaliser's just-finalised rows are skipped instead of
   overwritten.
-- The action returns `redirect("/h/" + flat_id)` on success;
-  the desktop client opens it as a modal, mobile as a page.
+- The action appends the combined lines to `shopping_list_items` and
+  returns `redirect("/shop")` on success.
 - Concurrency: two members hitting Finalise simultaneously each
   finalise whatever was still in draft when their transaction
   started. The second tx may find an empty draft (no-op) or a

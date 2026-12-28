@@ -1,0 +1,122 @@
+import { expect, test } from "./fixtures";
+import { login } from "./login";
+import { geminiEmbeddingHandler } from "./mock-handlers";
+
+test.beforeEach(async ({ mocks }) => {
+  await mocks.route(
+    "https://generativelanguage.googleapis.com/**",
+    geminiEmbeddingHandler(),
+  );
+});
+
+async function createPasta(page: import("@playwright/test").Page) {
+  await page.getByRole("link", { name: "+ New recipe" }).click();
+  await page.getByLabel("Name").fill("Pasta al limone");
+  await page
+    .getByRole("row", { name: "Ingredient 1", exact: true })
+    .getByLabel("Amount")
+    .fill("400");
+  await page
+    .getByRole("row", { name: "Ingredient 1", exact: true })
+    .getByLabel("Unit")
+    .fill("g");
+  await page
+    .getByRole("row", { name: "Ingredient 1", exact: true })
+    .getByLabel("Item")
+    .fill("spaghetti");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+}
+
+test("shop tab is reachable and starts empty", async ({ page, flat }) => {
+  await login(page, flat.user);
+  await page.getByTestId("desktop-shop-link").click();
+  await expect(page).toHaveURL("/shop");
+  await expect(page.getByRole("heading", { name: "Shopping list" })).toBeVisible();
+  await expect(
+    page.getByText("Nothing on the list yet. Finalise a draft or add a household item."),
+  ).toBeVisible();
+});
+
+test("household item can be added, checked off, and cleared", async ({
+  page,
+  flat,
+}) => {
+  await login(page, flat.user);
+  await page.goto("/shop");
+  await page.getByTestId("shopping-add-input").fill("Toilet paper");
+  await page.getByTestId("shopping-add-button").click();
+  await expect(page.getByText("Toilet paper")).toBeVisible();
+  await expect(page.getByTestId("shopping-list-count")).toHaveText("1 open");
+
+  await page.getByRole("checkbox", { name: "Check off Toilet paper" }).click();
+  await expect(page.getByTestId("shopping-done")).toBeVisible();
+  await expect(page.getByTestId("shopping-list-count")).toHaveText("0 open");
+
+  await page.getByRole("button", { name: "Clear done" }).click();
+  await expect(page.getByText("Toilet paper")).toHaveCount(0);
+});
+
+test("finalise puts recipe ingredients on the shopping list", async ({
+  page,
+  flat,
+}) => {
+  await login(page, flat.user);
+  await createPasta(page);
+  await page.getByRole("button", { name: "+ Add to draft" }).click();
+  await expect(page.getByRole("button", { name: "✓ In draft" })).toBeVisible();
+  await page.goto("/kitchen");
+  await page.getByRole("button", { name: "Finalise draft" }).click();
+  await page.getByRole("button", { name: "Confirm finalise draft" }).click();
+  await expect(page).toHaveURL("/shop");
+  await expect(page.getByText("400 g spaghetti")).toBeVisible();
+});
+
+test("shop tab works on a phone viewport", async ({ page, flat }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, flat.user);
+  await page.getByRole("link", { name: "Shop" }).click();
+  await expect(page).toHaveURL("/shop");
+  await page.getByTestId("shopping-add-input").fill("Milk");
+  await page.getByTestId("shopping-add-button").click();
+  await expect(page.getByText("Milk")).toBeVisible();
+});
+
+test("checking off still works offline after the list was loaded", async ({
+  page,
+  flat,
+  context,
+}) => {
+  await login(page, flat.user);
+  await page.goto("/shop");
+  await page.getByTestId("shopping-add-input").fill("Bananas");
+  await page.getByTestId("shopping-add-button").click();
+  await expect(page.getByText("Bananas")).toBeVisible();
+
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.getByText("Bananas")).toBeVisible();
+  await page.waitForFunction(() => navigator.serviceWorker?.controller != null);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Shopping list" })).toBeVisible();
+  await expect(page.getByText("Bananas")).toBeVisible();
+  await expect(page.getByTestId("shopping-offline")).toBeVisible();
+
+  await page.getByRole("checkbox", { name: "Check off Bananas" }).click();
+  await expect(page.getByTestId("shopping-done-item")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByTestId("shopping-offline")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Uncheck Bananas" })).toBeVisible();
+});
+
+test("manifest and service worker are served", async ({ request }) => {
+  const sw = await request.get("/sw.js");
+  expect(sw.ok()).toBe(true);
+  expect(await sw.text()).toContain("beckerbuch-shell-v1");
+  const offline = await request.get("/offline-shop.html");
+  expect(offline.ok()).toBe(true);
+});

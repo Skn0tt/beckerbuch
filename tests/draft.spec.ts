@@ -249,7 +249,7 @@ test("designated cook can be edited in stock lane", async ({ page, flat }) => {
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL("/shop");
   await page.goto("/kitchen?lane=stock");
 
   await page.getByLabel("Choose cook for Pasta al limone").click();
@@ -293,7 +293,7 @@ test("finalise draft → in-stock lane → mark cooked → empty", async ({
   await page
     .getByRole("button", { name: "Confirm finalise draft" })
     .click();
-  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL("/shop");
 
   // Back to kitchen — draft is empty, stock has 1.
   await page.goto("/kitchen");
@@ -332,7 +332,7 @@ test("finalise → demote back to draft from the recipe page", async ({
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL("/shop");
 
   // On the recipe page the in-stock actions are shown.
   await page.goto(recipeUrl);

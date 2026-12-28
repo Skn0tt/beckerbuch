@@ -33,6 +33,7 @@ import {
   setPortions,
 } from "../lib/kitchen";
 import { snapshotDedupForFlat } from "../lib/dedup-snapshot";
+import { appendFinalisedItemsToShoppingList } from "../lib/shopping-list";
 import {
   FinaliseButton,
   SortableLane,
@@ -223,7 +224,12 @@ export async function action({ request }: Route.ActionArgs) {
     } catch (err) {
       console.warn("[finalise] dedup snapshot failed:", err);
     }
-    return redirect(`/h/${ctx.flat.id}`);
+    try {
+      await appendFinalisedItemsToShoppingList(ctx.flat.id);
+    } catch (err) {
+      console.warn("[finalise] shopping list append failed:", err);
+    }
+    return redirect("/shop");
   }
 
   if (action.intent === "mark-cooked") {

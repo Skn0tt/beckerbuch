@@ -48,7 +48,7 @@ async function finaliseDraft(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
   // Wait for the finalise to commit (redirects to the handoff page) before
   // the caller navigates away — otherwise the in-flight POST can be cancelled.
-  await page.waitForURL(/\/h\//);
+  await page.waitForURL("/shop");
 }
 
 test("drafted recipe: omit strikes the line, restore brings it back", async ({
@@ -167,7 +167,11 @@ test("finalise excludes an omitted ingredient from the shopping list + JSON-LD",
   ).toBeVisible();
 
   await finaliseDraft(page);
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL("/shop");
+  await expect(page.getByText("400 g spaghetti")).toBeVisible();
+  await expect(page.getByText("2 lemons")).toHaveCount(0);
+
+  await page.goto(`/h/${flat.id}`);
 
   // The combined shopping list (what feeds Bring!) keeps spaghetti and
   // drops the omitted lemons. The per-recipe breakdown below still lists
