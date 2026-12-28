@@ -16,6 +16,7 @@ export type ShoppingListItemView = {
   checked: boolean;
   source: "manual" | "finalise";
   updatedAt: string;
+  iconId: string | null;
 };
 
 export type ShoppingListOk<T = object> = { ok: true } & T;
@@ -31,6 +32,7 @@ function toView(row: ShoppingListItem): ShoppingListItemView {
     checked: row.checked,
     source: row.source === "finalise" ? "finalise" : "manual",
     updatedAt: row.updatedAt.toISOString(),
+    iconId: null,
   };
 }
 

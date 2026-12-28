@@ -287,6 +287,15 @@ function ShopTile({
         }
         onClick={onToggle}
       >
+        {item.iconId ? (
+          <img
+            className="shop-tile-icon"
+            src={`/shop-icons/${item.iconId}.svg`}
+            alt=""
+            loading="lazy"
+            data-testid="shopping-item-icon"
+          />
+        ) : null}
         <span className="shop-tile-label">{item.displayText}</span>
       </UnstyledButton>
       {onRemove && (

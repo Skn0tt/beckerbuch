@@ -386,6 +386,8 @@ DESKTOP (modal)                                       MOBILE (sheet)
 **Purpose:** the in-store buy list. Finalise opens `/shop`. Recipe
 lines and household items share one Bring-like tile grid: add at the
 top, tap a tile to check it off, done tiles collect at the bottom.
+A tile shows a small icon when the item is close to a known icon
+description; otherwise it stays text-only.
 
 ```
 MOBILE                                 DESKTOP

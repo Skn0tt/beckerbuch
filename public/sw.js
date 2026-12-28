@@ -30,6 +30,7 @@ self.addEventListener("activate", (event) => {
 function isStaticAsset(url) {
   return (
     url.pathname.startsWith("/assets/") ||
+    url.pathname.startsWith("/shop-icons/") ||
     url.pathname === "/sw.js" ||
     url.pathname === OFFLINE_SHOP ||
     url.pathname === "/manifest.webmanifest" ||

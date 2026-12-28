@@ -10,6 +10,7 @@ export type ShopItem = {
   checked: boolean;
   source: "manual" | "finalise";
   updatedAt: string;
+  iconId?: string | null;
 };
 
 export type ShopOutboxOp =

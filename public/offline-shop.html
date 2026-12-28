@@ -31,9 +31,12 @@
       li { margin: 0; }
       .tile {
         display: flex;
-        align-items: flex-end;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-end;
+        gap: 8px;
         width: 100%;
-        min-height: 96px;
+        min-height: 108px;
         padding: 12px;
         border: 0;
         border-radius: 14px;
@@ -166,7 +169,17 @@
           tile.type = "button";
           tile.className = "tile";
           tile.setAttribute("aria-label", "Check off " + item.displayText);
-          tile.textContent = item.displayText;
+          if (item.iconId) {
+            const img = document.createElement("img");
+            img.src = "/shop-icons/" + item.iconId + ".svg";
+            img.alt = "";
+            img.loading = "lazy";
+            img.width = 36;
+            img.height = 36;
+            img.dataset.testid = "shopping-item-icon";
+            tile.append(img);
+          }
+          tile.append(document.createTextNode(item.displayText));
           tile.addEventListener("click", () => toggle(item));
           li.append(tile);
           openEl.append(li);
@@ -179,7 +192,16 @@
           tile.type = "button";
           tile.className = "tile";
           tile.setAttribute("aria-label", "Uncheck " + item.displayText);
-          tile.textContent = item.displayText;
+          if (item.iconId) {
+            const img = document.createElement("img");
+            img.src = "/shop-icons/" + item.iconId + ".svg";
+            img.alt = "";
+            img.loading = "lazy";
+            img.width = 36;
+            img.height = 36;
+            tile.append(img);
+          }
+          tile.append(document.createTextNode(item.displayText));
           tile.addEventListener("click", () => toggle(item));
           li.append(tile);
           doneEl.append(li);

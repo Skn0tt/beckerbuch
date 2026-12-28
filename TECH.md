@@ -259,6 +259,13 @@ Finalise appends the current combined lines. Unchecked duplicates with
 the same display text are skipped. The `/shop` client mirrors this
 table into IndexedDB and queues mutations while offline.
 
+Shop tiles may show an icon from `public/shop-icons/<id>.svg`. The
+`/shop` loader embeds each line and each icon description with the
+dedup embedding model, then picks the nearest icon when cosine
+similarity is at least `SHOP_ICON_SIMILARITY_THRESHOLD` (default
+`0.92`). The browser loads an SVG only for tiles that are rendered
+(`loading="lazy"`).
+
 ---
 
 ## 4. Auth

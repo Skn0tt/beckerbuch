@@ -13,6 +13,7 @@ import {
   removeShoppingListItem,
   setShoppingListItemChecked,
 } from "../lib/shopping-list";
+import { matchShopIcons } from "../lib/shop-icons";
 
 const uuid = z.guid("Invalid item.");
 
@@ -37,10 +38,14 @@ const ActionSchema = z.discriminatedUnion("intent", [
 export async function loader({ request }: Route.LoaderArgs) {
   const ctx = await requireFlatMember(request);
   const items = await loadShoppingList(ctx.flat.id);
+  const icons = await matchShopIcons(items.map((item) => item.displayText));
   return {
     flatId: ctx.flat.id,
     csrfToken: csrfTokenForSession(ctx.session.id),
-    items,
+    items: items.map((item) => ({
+      ...item,
+      iconId: icons.get(item.displayText) ?? null,
+    })),
   };
 }
 

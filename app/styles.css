@@ -90,12 +90,23 @@ img {
   background: #d3f9d8;
   color: #2b8a3e;
 }
+.shop-tile-icon {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+}
+.shop-tile-done .shop-tile-icon {
+  filter: brightness(0.45);
+}
 .shop-tile-hit {
   display: flex;
   align-items: flex-end;
   width: 100%;
-  min-height: 96px;
-  padding: 28px 12px 12px;
+  min-height: 108px;
+  padding: 48px 12px 12px;
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.25;

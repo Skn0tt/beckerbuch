@@ -47,6 +47,10 @@ test("household item can be added, checked off, and cleared", async ({
   await page.getByTestId("shopping-add-input").fill("Toilet paper");
   await page.getByTestId("shopping-add-button").click();
   await expect(page.getByText("Toilet paper")).toBeVisible();
+  await expect(page.getByTestId("shopping-item-icon")).toHaveAttribute(
+    "src",
+    "/shop-icons/toilet-paper.svg",
+  );
   await expect(page.getByTestId("shopping-list-count")).toHaveText("1 open");
 
   await page.getByRole("button", { name: "Check off Toilet paper" }).click();
@@ -70,6 +74,19 @@ test("finalise puts recipe ingredients on the shopping list", async ({
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
   await expect(page).toHaveURL("/shop");
   await expect(page.getByText("400 g spaghetti")).toBeVisible();
+  await expect(page.getByTestId("shopping-item-icon")).toHaveAttribute(
+    "src",
+    "/shop-icons/pasta.svg",
+  );
+});
+
+test("unknown items show no icon", async ({ page, flat }) => {
+  await login(page, flat.user);
+  await page.goto("/shop");
+  await page.getByTestId("shopping-add-input").fill("fnord widget");
+  await page.getByTestId("shopping-add-button").click();
+  await expect(page.getByText("fnord widget")).toBeVisible();
+  await expect(page.getByTestId("shopping-item-icon")).toHaveCount(0);
 });
 
 test("shop tab works on a phone viewport", async ({ page, flat }) => {
