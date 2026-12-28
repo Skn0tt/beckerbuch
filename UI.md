@@ -387,7 +387,8 @@ DESKTOP (modal)                                       MOBILE (sheet)
 lines and household items share one Bring-like tile grid: add at the
 top, tap a tile to check it off, done tiles collect at the bottom.
 A tile shows a small icon when the item is close to a known icon
-description; otherwise it stays text-only.
+description; otherwise it stays text-only. Long-press or right-click
+opens a small menu with **Remove**.
 
 ```
 MOBILE                                 DESKTOP

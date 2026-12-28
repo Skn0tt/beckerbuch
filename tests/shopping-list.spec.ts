@@ -61,6 +61,22 @@ test("household item can be added, checked off, and cleared", async ({
   await expect(page.getByText("Toilet paper")).toHaveCount(0);
 });
 
+test("long-press menu removes an item", async ({ page, flat }) => {
+  await login(page, flat.user);
+  await page.goto("/shop");
+  await page.getByTestId("shopping-add-input").fill("Soap");
+  await page.getByTestId("shopping-add-button").click();
+  await expect(page.getByText("Soap")).toBeVisible();
+
+  const tile = page.getByRole("button", { name: "Check off Soap" });
+  await expect(tile).toBeVisible();
+  await tile.click({ delay: 700 });
+  await expect(page.getByTestId("shopping-item-menu")).toBeVisible();
+  await expect(tile).toBeVisible();
+  await page.getByRole("menuitem", { name: "Remove Soap" }).click();
+  await expect(page.getByText("Soap")).toHaveCount(0);
+});
+
 test("finalise puts recipe ingredients on the shopping list", async ({
   page,
   flat,
@@ -135,7 +151,7 @@ test("checking off still works offline after the list was loaded", async ({
 test("manifest and service worker are served", async ({ request }) => {
   const sw = await request.get("/sw.js");
   expect(sw.ok()).toBe(true);
-  expect(await sw.text()).toContain("beckerbuch-shell-v1");
+  expect(await sw.text()).toContain("beckerbuch-shell-v2");
   const offline = await request.get("/offline-shop.html");
   expect(offline.ok()).toBe(true);
 });

@@ -1,5 +1,4 @@
 import {
-  ActionIcon,
   Button,
   Group,
   SimpleGrid,
@@ -9,7 +8,7 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import {
   applyOp,
@@ -253,6 +252,9 @@ export function ShoppingList({
                 onToggle={() => {
                   void toggle(item);
                 }}
+                onRemove={() => {
+                  void remove(item);
+                }}
               />
             ))}
           </SimpleGrid>
@@ -261,6 +263,8 @@ export function ShoppingList({
     </Stack>
   );
 }
+
+const LONG_PRESS_MS = 500;
 
 function ShopTile({
   item,
@@ -271,12 +275,52 @@ function ShopTile({
   item: ShopItem;
   checked: boolean;
   onToggle: () => void;
-  onRemove?: () => void;
+  onRemove: () => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const tileRef = useRef<HTMLDivElement | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const startRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  function clearTimer() {
+    if (timerRef.current != null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  function openMenu() {
+    suppressClickRef.current = true;
+    setMenuOpen(true);
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: PointerEvent) => {
+      if (tileRef.current?.contains(event.target as Node)) return;
+      setMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
   return (
     <div
+      ref={tileRef}
       className={checked ? "shop-tile shop-tile-done" : "shop-tile shop-tile-open"}
       data-testid={checked ? "shopping-done-item" : "shopping-open-item"}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openMenu();
+      }}
     >
       <UnstyledButton
         className="shop-tile-hit"
@@ -285,7 +329,30 @@ function ShopTile({
             ? `Uncheck ${item.displayText}`
             : `Check off ${item.displayText}`
         }
-        onClick={onToggle}
+        aria-haspopup="menu"
+        onPointerDown={(event) => {
+          suppressClickRef.current = false;
+          startRef.current = { x: event.clientX, y: event.clientY };
+          clearTimer();
+          timerRef.current = window.setTimeout(openMenu, LONG_PRESS_MS);
+        }}
+        onPointerMove={(event) => {
+          if (!startRef.current) return;
+          const dx = event.clientX - startRef.current.x;
+          const dy = event.clientY - startRef.current.y;
+          if (dx * dx + dy * dy > 100) clearTimer();
+        }}
+        onPointerUp={clearTimer}
+        onPointerCancel={clearTimer}
+        onPointerLeave={clearTimer}
+        onClick={(event) => {
+          if (suppressClickRef.current) {
+            event.preventDefault();
+            suppressClickRef.current = false;
+            return;
+          }
+          onToggle();
+        }}
       >
         {item.iconId ? (
           <img
@@ -298,16 +365,24 @@ function ShopTile({
         ) : null}
         <span className="shop-tile-label">{item.displayText}</span>
       </UnstyledButton>
-      {onRemove && (
-        <ActionIcon
-          className="shop-tile-remove"
-          variant="transparent"
-          color="white"
-          aria-label={`Remove ${item.displayText}`}
-          onClick={onRemove}
+      {menuOpen && (
+        <div
+          className="shop-tile-menu"
+          role="menu"
+          data-testid="shopping-item-menu"
         >
-          ×
-        </ActionIcon>
+          <button
+            type="button"
+            role="menuitem"
+            aria-label={`Remove ${item.displayText}`}
+            onClick={() => {
+              setMenuOpen(false);
+              onRemove();
+            }}
+          >
+            Remove
+          </button>
+        </div>
       )}
     </div>
   );

@@ -80,7 +80,7 @@ img {
   position: relative;
   min-height: 96px;
   border-radius: 14px;
-  overflow: hidden;
+  overflow: visible;
 }
 .shop-tile-open {
   background: #e07856;
@@ -115,6 +115,9 @@ img {
   white-space: normal;
   overflow-wrap: normal;
   word-break: normal;
+  -webkit-touch-callout: none;
+  user-select: none;
+  border-radius: 14px;
 }
 .shop-tile-label {
   display: block;
@@ -123,8 +126,26 @@ img {
 .shop-tile-done .shop-tile-hit {
   text-decoration: line-through;
 }
-.shop-tile-remove {
+.shop-tile-menu {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+.shop-tile-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }

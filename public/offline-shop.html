@@ -28,7 +28,7 @@
       @media (min-width: 48em) {
         ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       }
-      li { margin: 0; }
+      li { margin: 0; position: relative; }
       .tile {
         display: flex;
         flex-direction: column;
@@ -47,6 +47,29 @@
         text-align: left;
         white-space: normal;
         overflow-wrap: break-word;
+        -webkit-touch-callout: none;
+        user-select: none;
+      }
+      .tile-menu {
+        position: absolute;
+        z-index: 2;
+        top: 8px;
+        right: 8px;
+        min-width: 120px;
+        padding: 4px;
+        border-radius: 10px;
+        background: #fff;
+        color: #222;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+      }
+      .tile-menu button {
+        display: block;
+        width: 100%;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        text-align: left;
       }
       li.done .tile {
         background: #d3f9d8;
@@ -150,6 +173,85 @@
       }
 
       let state = { flatId: "", csrfToken: "", items: [] };
+      const LONG_PRESS_MS = 500;
+
+      function bindTile(li, tile, item) {
+        let timer = null;
+        let start = null;
+        let suppressClick = false;
+
+        function clearTimer() {
+          if (timer != null) {
+            clearTimeout(timer);
+            timer = null;
+          }
+        }
+
+        function closeMenus() {
+          for (const menu of document.querySelectorAll(".tile-menu")) menu.remove();
+        }
+
+        function openMenu() {
+          suppressClick = true;
+          closeMenus();
+          const menu = document.createElement("div");
+          menu.className = "tile-menu";
+          menu.setAttribute("role", "menu");
+          menu.dataset.testid = "shopping-item-menu";
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.setAttribute("role", "menuitem");
+          remove.setAttribute("aria-label", "Remove " + item.displayText);
+          remove.textContent = "Remove";
+          remove.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void persist({
+              id: crypto.randomUUID(),
+              intent: "remove",
+              itemId: item.id,
+            });
+          });
+          menu.append(remove);
+          li.append(menu);
+        }
+
+        tile.addEventListener("pointerdown", (event) => {
+          suppressClick = false;
+          start = { x: event.clientX, y: event.clientY };
+          clearTimer();
+          timer = setTimeout(openMenu, LONG_PRESS_MS);
+        });
+        tile.addEventListener("pointermove", (event) => {
+          if (!start) return;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          if (dx * dx + dy * dy > 100) clearTimer();
+        });
+        tile.addEventListener("pointerup", clearTimer);
+        tile.addEventListener("pointercancel", clearTimer);
+        tile.addEventListener("pointerleave", clearTimer);
+        tile.addEventListener("contextmenu", (event) => {
+          event.preventDefault();
+          openMenu();
+        });
+        tile.addEventListener("click", (event) => {
+          if (suppressClick) {
+            event.preventDefault();
+            suppressClick = false;
+            return;
+          }
+          void toggle(item);
+        });
+      }
+
+      document.addEventListener("pointerdown", (event) => {
+        const target = event.target;
+        if (target instanceof Node && target.closest && target.closest(".tile-menu")) {
+          return;
+        }
+        for (const menu of document.querySelectorAll(".tile-menu")) menu.remove();
+      });
 
       function render() {
         const open = state.items.filter((item) => !item.checked);
@@ -180,7 +282,7 @@
             tile.append(img);
           }
           tile.append(document.createTextNode(item.displayText));
-          tile.addEventListener("click", () => toggle(item));
+          bindTile(li, tile, item);
           li.append(tile);
           openEl.append(li);
         }
@@ -202,7 +304,7 @@
             tile.append(img);
           }
           tile.append(document.createTextNode(item.displayText));
-          tile.addEventListener("click", () => toggle(item));
+          bindTile(li, tile, item);
           li.append(tile);
           doneEl.append(li);
         }
