@@ -27,9 +27,19 @@ import {
   setNote,
   setPortions,
 } from "../lib/kitchen";
+import {
+  SHOPPING_ITEM_MAX,
+  addShoppingListItem,
+  clearCheckedShoppingListItems,
+  loadShoppingList,
+  removeShoppingListItem,
+  setShoppingListItemChecked,
+  type ShoppingListItemView,
+} from "../lib/shopping-list";
 
 const UUID_SCHEMA = z.guid("Recipe id must be a UUID.");
 const INSTANCE_UUID = z.guid("Instance id must be a UUID.");
+const ITEM_UUID = z.guid("Item id must be a UUID.");
 
 const ingredientSchema = z.object({
   amount: z.string().optional(),
@@ -214,6 +224,110 @@ const updatePlanInput = {
     .optional()
     .describe("Full ordered list of instance ids in that lane (reorder)"),
 };
+
+const SHOPPING_LIST_SHAPE_DOC =
+  "Returns JSON: { items: ShoppingListItem[] }. " +
+  "ShoppingListItem: { id, displayText, checked, source, updatedAt }. " +
+  "source is manual (added by hand) or finalise (copied from a Finalise). " +
+  "Use items[].id as itemId for set_checked and remove.";
+
+const updateShoppingListInput = {
+  action: z
+    .enum(["add", "set_checked", "remove", "clear_checked"])
+    .describe(
+      "Mutation to apply: add a household item, check or uncheck a line, remove a line, or clear every checked line.",
+    ),
+  displayText: z
+    .string()
+    .optional()
+    .describe(
+      `Required for add. Item text, at most ${SHOPPING_ITEM_MAX} characters.`,
+    ),
+  itemId: ITEM_UUID.optional().describe(
+    "Required for set_checked and remove. Shopping list item id from get_shopping_list.",
+  ),
+  checked: z
+    .boolean()
+    .optional()
+    .describe(
+      "Required for set_checked. true marks the item bought; false reopens it.",
+    ),
+};
+
+type UpdateShoppingListArgs = {
+  action: "add" | "set_checked" | "remove" | "clear_checked";
+  displayText?: string;
+  itemId?: string;
+  checked?: boolean;
+};
+
+function shoppingListPayload(items: ShoppingListItemView[]) {
+  return {
+    items: items.map((item) => ({
+      id: item.id,
+      displayText: item.displayText,
+      checked: item.checked,
+      source: item.source,
+      updatedAt: item.updatedAt,
+    })),
+  };
+}
+
+async function applyShoppingListUpdate(
+  flatId: string,
+  args: UpdateShoppingListArgs,
+): Promise<
+  | { ok: true; action: string; itemId?: string }
+  | { ok: false; error: string }
+> {
+  switch (args.action) {
+    case "add": {
+      if (args.displayText === undefined) {
+        return { ok: false, error: "displayText is required." };
+      }
+      const result = await addShoppingListItem({
+        flatId,
+        id: crypto.randomUUID(),
+        displayText: args.displayText,
+      });
+      if (!result.ok) return result;
+      return { ok: true, action: args.action, itemId: result.item.id };
+    }
+    case "set_checked": {
+      if (!args.itemId || !ITEM_UUID.safeParse(args.itemId).success) {
+        return { ok: false, error: "itemId is required and must be a UUID." };
+      }
+      if (args.checked === undefined) {
+        return { ok: false, error: "checked is required." };
+      }
+      const result = await setShoppingListItemChecked({
+        flatId,
+        id: args.itemId,
+        checked: args.checked,
+      });
+      if (!result.ok) return result;
+      return { ok: true, action: args.action, itemId: args.itemId };
+    }
+    case "remove": {
+      if (!args.itemId || !ITEM_UUID.safeParse(args.itemId).success) {
+        return { ok: false, error: "itemId is required and must be a UUID." };
+      }
+      const result = await removeShoppingListItem({
+        flatId,
+        id: args.itemId,
+      });
+      if (!result.ok) return result;
+      return { ok: true, action: args.action, itemId: args.itemId };
+    }
+    case "clear_checked": {
+      const result = await clearCheckedShoppingListItems(flatId);
+      if (!result.ok) return result;
+      return { ok: true, action: args.action };
+    }
+    default:
+      return { ok: false, error: "Unknown action." };
+  }
+}
 
 type UpdatePlanArgs = {
   action:
@@ -667,6 +781,40 @@ async function handle(request: Request): Promise<Response> {
       if (!result.ok) return toolError(result.error);
       const plan = await getPlanForMcp(ctx.flat.id);
       return jsonResult({ ...result, plan });
+    },
+  );
+
+  server.registerTool(
+    "kochbuch_get_shopping_list",
+    {
+      title: "Get the shopping list",
+      description:
+        "Return the flat's running shopping list: recipe lines from Finalise plus household items. " +
+        SHOPPING_LIST_SHAPE_DOC,
+      inputSchema: {},
+    },
+    async () => {
+      const items = await loadShoppingList(ctx.flat.id);
+      return jsonResult(shoppingListPayload(items));
+    },
+  );
+
+  server.registerTool(
+    "kochbuch_update_shopping_list",
+    {
+      title: "Update the shopping list",
+      description:
+        "Mutate the running shopping list. Actions: add (displayText), " +
+        "set_checked (itemId + checked), remove (itemId), clear_checked. " +
+        "On success returns { ok, list, ... } where list matches kochbuch_get_shopping_list. " +
+        SHOPPING_LIST_SHAPE_DOC,
+      inputSchema: updateShoppingListInput,
+    },
+    async (args) => {
+      const result = await applyShoppingListUpdate(ctx.flat.id, args);
+      if (!result.ok) return toolError(result.error);
+      const items = await loadShoppingList(ctx.flat.id);
+      return jsonResult({ ...result, list: shoppingListPayload(items) });
     },
   );
 

@@ -2,7 +2,7 @@
 
 ## Application Overview
 
-The MCP server exposes OAuth-protected cookbook tools for external clients, including recipe creation, search, retrieval, editing, image handling, Draft / In stock plan read/write, analysis-table export, discovery metadata, dynamic client registration, refresh-token rotation, and consent decisions.
+The MCP server exposes OAuth-protected cookbook tools for external clients, including recipe creation, search, retrieval, editing, image handling, Draft / In stock plan read/write, shopping-list read/write, analysis-table export, discovery metadata, dynamic client registration, refresh-token rotation, and consent decisions.
 
 ## Test Scenarios
 
@@ -489,3 +489,40 @@ The MCP server exposes OAuth-protected cookbook tools for external clients, incl
   4. `set_cook` with a random UUID → "Cook is not in this flat."
   5. `reorder` on `in_stock` with the full lane succeeds.
   6. Second flat's MCP client cannot see or mutate the first flat's plan instances.
+
+### 7. MCP Shopping list
+
+**Seed:** `tests/fixtures.ts` (flat fixture)
+
+#### 7.1. get-shopping-list-empty-then-add-check-and-clear
+
+**File:** `tests/mcp.spec.ts`
+
+**Steps:**
+  1. Log in, approve OAuth, connect MCP, call `kochbuch_get_shopping_list`.
+    - expect: `items` is empty.
+  2. Call `kochbuch_update_shopping_list` with `add` and `displayText` `Toilet paper`.
+    - expect: Success; the returned list has one unchecked `manual` item.
+  3. `set_checked` that item to true, then false, then true again.
+    - expect: The returned list follows each check-off.
+  4. `clear_checked`.
+    - expect: The list is empty again.
+
+#### 7.2. shopping-list-remove-and-finalise-lines
+
+**File:** `tests/mcp.spec.ts`
+
+**Steps:**
+  1. Add a recipe, put it on the draft, Finalise in the UI.
+  2. Call `kochbuch_get_shopping_list`.
+    - expect: The combined recipe line is present with `source: finalise`.
+  3. `add` a household item, then `remove` it.
+    - expect: Only the finalise line remains.
+
+#### 7.3. shopping-list-validation-and-isolation
+
+**File:** `tests/mcp.spec.ts`
+
+**Steps:**
+  1. `add` with empty `displayText`, omit `displayText`, omit `itemId` / `checked` on `set_checked`, and `remove` a random UUID → error.
+  2. Second flat's MCP client cannot see or mutate the first flat's shopping-list items.

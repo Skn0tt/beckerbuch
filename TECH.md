@@ -269,6 +269,12 @@ similarity is at least `SHOP_ICON_SIMILARITY_THRESHOLD` (default
 (`loading="lazy"`). Tap a tile to check it off. Long-press or
 right-click opens a menu with Remove.
 
+MCP exposes the same table: `kochbuch_get_shopping_list` returns
+`{ items: [{ id, displayText, checked, source, updatedAt }] }`, and
+`kochbuch_update_shopping_list` applies `add`, `set_checked`, `remove`,
+or `clear_checked`. Adds from MCP are `source: manual`. Finalise stays
+UI-only.
+
 ---
 
 ## 4. Auth

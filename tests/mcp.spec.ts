@@ -2107,4 +2107,225 @@ test.describe("MCP server", () => {
     await otherClient.close();
     await client.close();
   });
+
+  type ShoppingListItem = {
+    id: string;
+    displayText: string;
+    checked: boolean;
+    source: "manual" | "finalise";
+    updatedAt: string;
+  };
+  type ShoppingListBody = { items: ShoppingListItem[] };
+  type UpdateShoppingListBody = {
+    ok: true;
+    action: string;
+    itemId?: string;
+    list: ShoppingListBody;
+  };
+
+  test("get_shopping_list empty then add, check, and clear", async ({
+    page,
+    flat,
+  }) => {
+    await login(page, flat.user);
+    const result = await runOAuthFlow(page);
+    if (!result.ok) throw new Error("flow failed");
+    const client = await mcpClient(result.tokens.accessToken);
+
+    const emptyResult = await client.callTool({
+      name: "kochbuch_get_shopping_list",
+    });
+    expect(emptyResult.isError).toBeFalsy();
+    expect(jsonFromToolResult<ShoppingListBody>(emptyResult).items).toEqual([]);
+
+    const add = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "add", displayText: "  Toilet   paper  " },
+    });
+    expect(add.isError, textFromToolResult(add)).toBeFalsy();
+    const added = jsonFromToolResult<UpdateShoppingListBody>(add);
+    expect(added.ok).toBe(true);
+    expect(added.action).toBe("add");
+    expect(added.list.items).toHaveLength(1);
+    expect(added.list.items[0]).toMatchObject({
+      id: added.itemId,
+      displayText: "Toilet paper",
+      checked: false,
+      source: "manual",
+    });
+    const itemId = added.itemId!;
+
+    const check = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "set_checked", itemId, checked: true },
+    });
+    expect(check.isError).toBeFalsy();
+    expect(
+      jsonFromToolResult<UpdateShoppingListBody>(check).list.items[0],
+    ).toMatchObject({ id: itemId, checked: true });
+
+    const uncheck = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "set_checked", itemId, checked: false },
+    });
+    expect(uncheck.isError).toBeFalsy();
+    expect(
+      jsonFromToolResult<UpdateShoppingListBody>(uncheck).list.items[0],
+    ).toMatchObject({ id: itemId, checked: false });
+
+    await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "set_checked", itemId, checked: true },
+    });
+    const cleared = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "clear_checked" },
+    });
+    expect(cleared.isError).toBeFalsy();
+    expect(
+      jsonFromToolResult<UpdateShoppingListBody>(cleared).list.items,
+    ).toEqual([]);
+
+    await page.goto("/shop");
+    await expect(
+      page.getByText(
+        "Nothing on the list yet. Finalise a draft or add a household item.",
+      ),
+    ).toBeVisible();
+
+    await client.close();
+  });
+
+  test("shopping list remove and finalise lines", async ({ page, flat }) => {
+    await login(page, flat.user);
+    const result = await runOAuthFlow(page);
+    if (!result.ok) throw new Error("flow failed");
+    const client = await mcpClient(result.tokens.accessToken);
+
+    const recipeId = await addRecipeViaMcp(client, {
+      name: "Shop Pasta",
+      ingredients: [{ amount: "400", unit: "g", item: "spaghetti" }],
+    });
+    const addDraft = await client.callTool({
+      name: "kochbuch_update_plan",
+      arguments: { action: "add_to_draft", recipeId },
+    });
+    expect(addDraft.isError).toBeFalsy();
+    await finaliseDraftOnly(page, 1);
+
+    const afterFinalise = await client.callTool({
+      name: "kochbuch_get_shopping_list",
+    });
+    expect(afterFinalise.isError).toBeFalsy();
+    let list = jsonFromToolResult<ShoppingListBody>(afterFinalise);
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0]).toMatchObject({
+      displayText: "400 g spaghetti",
+      checked: false,
+      source: "finalise",
+    });
+
+    const addSoap = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "add", displayText: "Soap" },
+    });
+    expect(addSoap.isError).toBeFalsy();
+    const soapId = jsonFromToolResult<UpdateShoppingListBody>(addSoap).itemId!;
+
+    const remove = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "remove", itemId: soapId },
+    });
+    expect(remove.isError).toBeFalsy();
+    list = jsonFromToolResult<UpdateShoppingListBody>(remove).list;
+    expect(list.items.map((item) => item.displayText)).toEqual([
+      "400 g spaghetti",
+    ]);
+
+    await page.goto("/shop");
+    await expect(page.getByText("400 g spaghetti")).toBeVisible();
+    await expect(page.getByText("Soap")).toHaveCount(0);
+
+    await client.close();
+  });
+
+  test("shopping list validation and isolation", async ({
+    page,
+    flat,
+    request,
+  }) => {
+    await login(page, flat.user);
+    const result = await runOAuthFlow(page);
+    if (!result.ok) throw new Error("flow failed");
+    const client = await mcpClient(result.tokens.accessToken);
+
+    const add = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "add", displayText: "Milk" },
+    });
+    expect(add.isError).toBeFalsy();
+    const itemId = jsonFromToolResult<UpdateShoppingListBody>(add).itemId!;
+
+    const emptyAdd = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "add", displayText: "   " },
+    });
+    expect(emptyAdd.isError).toBeTruthy();
+    expect(textFromToolResult(emptyAdd)).toMatch(/required/i);
+
+    const omitText = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "add" },
+    });
+    expect(omitText.isError).toBeTruthy();
+    expect(textFromToolResult(omitText)).toMatch(/displayText is required/i);
+
+    const omitChecked = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "set_checked", itemId },
+    });
+    expect(omitChecked.isError).toBeTruthy();
+    expect(textFromToolResult(omitChecked)).toMatch(/checked is required/i);
+
+    const omitId = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "remove" },
+    });
+    expect(omitId.isError).toBeTruthy();
+    expect(textFromToolResult(omitId)).toMatch(/itemId is required/i);
+
+    const missing = await client.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: {
+        action: "remove",
+        itemId: "00000000-0000-4000-8000-000000000099",
+      },
+    });
+    expect(missing.isError).toBeTruthy();
+    expect(textFromToolResult(missing)).toBe("Item not found.");
+
+    const otherAccessToken = await createIsolatedFlatAccessToken(page, request);
+    const otherClient = await mcpClient(otherAccessToken);
+    const otherList = jsonFromToolResult<ShoppingListBody>(
+      await otherClient.callTool({ name: "kochbuch_get_shopping_list" }),
+    );
+    expect(otherList.items).toEqual([]);
+
+    const otherCheck = await otherClient.callTool({
+      name: "kochbuch_update_shopping_list",
+      arguments: { action: "set_checked", itemId, checked: true },
+    });
+    expect(otherCheck.isError).toBeTruthy();
+    expect(textFromToolResult(otherCheck)).toBe("Item not found.");
+
+    const stillOpen = jsonFromToolResult<ShoppingListBody>(
+      await client.callTool({ name: "kochbuch_get_shopping_list" }),
+    );
+    expect(stillOpen.items).toEqual([
+      expect.objectContaining({ id: itemId, displayText: "Milk", checked: false }),
+    ]);
+
+    await otherClient.close();
+    await client.close();
+  });
 });

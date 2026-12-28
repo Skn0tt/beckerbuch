@@ -68,6 +68,10 @@ signed in to your flat first). After approval it can call:
 - `kochbuch_update_plan` — mutate the plan (add/remove draft, portions,
   cook, note, reorder, back to draft, mark cooked). Finalise / shopping
   handoff stays in the Cookbook UI
+- `kochbuch_get_shopping_list` — the running Shop list (open and checked
+  lines, including items copied at Finalise)
+- `kochbuch_update_shopping_list` — add a household item, check or
+  uncheck a line, remove a line, or clear checked lines
 - `kochbuch_export_analysis` — dump normalized JSON tables (`recipes`,
   `ingredients`, `cooked`) for local analysis (DuckDB / pandas); cook and
   recipe names are denormalized onto `cooked` (cooked history only — not

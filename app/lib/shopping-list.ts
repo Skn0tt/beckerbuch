@@ -135,14 +135,16 @@ export async function removeShoppingListItem(opts: {
   flatId: string;
   id: string;
 }): Promise<ShoppingListResult> {
-  await db()
+  const deleted = await db()
     .delete(shoppingListItems)
     .where(
       and(
         eq(shoppingListItems.id, opts.id),
         eq(shoppingListItems.flatId, opts.flatId),
       ),
-    );
+    )
+    .returning({ id: shoppingListItems.id });
+  if (deleted.length === 0) return { ok: false, error: "Item not found." };
   return { ok: true };
 }
 
