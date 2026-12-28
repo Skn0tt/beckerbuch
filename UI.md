@@ -384,19 +384,24 @@ DESKTOP (modal)                                       MOBILE (sheet)
 ## 8. Shopping list
 
 **Purpose:** the in-store buy list. Finalise opens `/shop`. Recipe
-lines and household items share one Bring-like list: add at the top,
-tap to check off, done items collect at the bottom.
+lines and household items share one Bring-like tile grid: add at the
+top, tap a tile to check it off, done tiles collect at the bottom.
 
 ```
-DESKTOP / MOBILE
-┌──────────────────────────────────────────────┐
-│ Shopping list                         2 open │
-│ Add item [ Toilet paper ________ ] [Add]     │
-│ ☐ 400 g spaghetti                         ×  │
-│ ☐ Toilet paper                            ×  │
-│ Done                          [Clear done]   │
-│ ☑ milk                                       │
-└──────────────────────────────────────────────┘
+MOBILE                                 DESKTOP
+┌──────────────────┐                  ┌──────────────────────────────────────────────┐
+│ Shopping list  2 │                  │ Shopping list                         2 open │
+│ [ Toilet paper ] │                  │ Add item [ Toilet paper ________ ] [Add]     │
+│ [Add]            │                  │ ┌──────────┐ ┌──────────┐ ┌──────────┐      │
+│ ┌──────┐ ┌──────┐│                  │ │ 400 g    │ │ Toilet   │ │ milk     │      │
+│ │400 g │ │Toilet││                  │ │spaghetti │ │ paper    │ │          │      │
+│ │spagh.│ │paper ││                  │ └──────────┘ └──────────┘ └──────────┘      │
+│ └──────┘ └──────┘│                  │ Done                          [Clear done]   │
+│ Done             │                  └──────────────────────────────────────────────┘
+│ ┌──────┐         │
+│ │ milk │         │
+│ └──────┘         │
+└──────────────────┘
 ```
 
 - Mobile reaches this from the **Shop** tab; desktop from the header

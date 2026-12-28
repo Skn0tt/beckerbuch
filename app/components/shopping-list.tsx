@@ -1,12 +1,13 @@
 import {
   ActionIcon,
   Button,
-  Checkbox,
   Group,
+  SimpleGrid,
   Stack,
   Text,
   TextInput,
   Title,
+  UnstyledButton,
 } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
 import { useRevalidator } from "react-router";
@@ -210,35 +211,21 @@ export function ShoppingList({
           Nothing on the list yet. Finalise a draft or add a household item.
         </Text>
       ) : (
-        <Stack gap="xs">
+        <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
           {openItems.map((item) => (
-            <Group
+            <ShopTile
               key={item.id}
-              justify="space-between"
-              wrap="nowrap"
-              data-testid="shopping-open-item"
-            >
-              <Checkbox
-                checked={false}
-                onChange={() => {
-                  void toggle(item);
-                }}
-                label={item.displayText}
-                aria-label={`Check off ${item.displayText}`}
-              />
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                aria-label={`Remove ${item.displayText}`}
-                onClick={() => {
-                  void remove(item);
-                }}
-              >
-                ×
-              </ActionIcon>
-            </Group>
+              item={item}
+              checked={false}
+              onToggle={() => {
+                void toggle(item);
+              }}
+              onRemove={() => {
+                void remove(item);
+              }}
+            />
           ))}
-        </Stack>
+        </SimpleGrid>
       )}
 
       {doneItems.length > 0 && (
@@ -257,21 +244,62 @@ export function ShoppingList({
               Clear done
             </Button>
           </Group>
-          {doneItems.map((item) => (
-            <Checkbox
-              key={item.id}
-              checked
-              onChange={() => {
-                void toggle(item);
-              }}
-              label={item.displayText}
-              aria-label={`Uncheck ${item.displayText}`}
-              data-testid="shopping-done-item"
-              styles={{ label: { textDecoration: "line-through" } }}
-            />
-          ))}
+          <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
+            {doneItems.map((item) => (
+              <ShopTile
+                key={item.id}
+                item={item}
+                checked
+                onToggle={() => {
+                  void toggle(item);
+                }}
+              />
+            ))}
+          </SimpleGrid>
         </Stack>
       )}
     </Stack>
+  );
+}
+
+function ShopTile({
+  item,
+  checked,
+  onToggle,
+  onRemove,
+}: {
+  item: ShopItem;
+  checked: boolean;
+  onToggle: () => void;
+  onRemove?: () => void;
+}) {
+  return (
+    <div
+      className={checked ? "shop-tile shop-tile-done" : "shop-tile shop-tile-open"}
+      data-testid={checked ? "shopping-done-item" : "shopping-open-item"}
+    >
+      <UnstyledButton
+        className="shop-tile-hit"
+        aria-label={
+          checked
+            ? `Uncheck ${item.displayText}`
+            : `Check off ${item.displayText}`
+        }
+        onClick={onToggle}
+      >
+        <span className="shop-tile-label">{item.displayText}</span>
+      </UnstyledButton>
+      {onRemove && (
+        <ActionIcon
+          className="shop-tile-remove"
+          variant="transparent"
+          color="white"
+          aria-label={`Remove ${item.displayText}`}
+          onClick={onRemove}
+        >
+          ×
+        </ActionIcon>
+      )}
+    </div>
   );
 }

@@ -164,6 +164,8 @@ Finalising:
 Finalise appends the combined buyable lines to the flat's running
 shopping list (`/shop`). Household items such as toilet paper can be
 added by hand on the same list. Check-off is per line, not per recipe.
+On the Shop tab each line is a tappable tile, like Bring: tap the box
+to mark it bought.
 
 The Shop tab is installable as a PWA. After the list has been opened
 once online, check-off and adding items keep working offline; pending

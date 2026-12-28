@@ -17,15 +17,39 @@
       form { display: flex; gap: 8px; margin-bottom: 16px; }
       input { flex: 1; font-size: 16px; padding: 8px; }
       button { font-size: 16px; padding: 8px 12px; }
-      ul { list-style: none; padding: 0; margin: 0; }
-      li {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 0;
-        border-bottom: 1px solid #ddd;
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
       }
-      li.done label { text-decoration: line-through; opacity: 0.7; }
+      @media (min-width: 48em) {
+        ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      li { margin: 0; }
+      .tile {
+        display: flex;
+        align-items: flex-end;
+        width: 100%;
+        min-height: 96px;
+        padding: 12px;
+        border: 0;
+        border-radius: 14px;
+        background: #e07856;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 600;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+      li.done .tile {
+        background: #d3f9d8;
+        color: #2b8a3e;
+        text-decoration: line-through;
+      }
       .muted { color: #666; }
     </style>
   </head>
@@ -138,27 +162,26 @@
         for (const item of open) {
           const li = document.createElement("li");
           li.dataset.testid = "shopping-open-item";
-          const label = document.createElement("label");
-          const box = document.createElement("input");
-          box.type = "checkbox";
-          box.setAttribute("aria-label", "Check off " + item.displayText);
-          box.addEventListener("change", () => toggle(item));
-          label.append(box, document.createTextNode(item.displayText));
-          li.append(label);
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "tile";
+          tile.setAttribute("aria-label", "Check off " + item.displayText);
+          tile.textContent = item.displayText;
+          tile.addEventListener("click", () => toggle(item));
+          li.append(tile);
           openEl.append(li);
         }
         for (const item of done) {
           const li = document.createElement("li");
           li.className = "done";
           li.dataset.testid = "shopping-done-item";
-          const label = document.createElement("label");
-          const box = document.createElement("input");
-          box.type = "checkbox";
-          box.checked = true;
-          box.setAttribute("aria-label", "Uncheck " + item.displayText);
-          box.addEventListener("change", () => toggle(item));
-          label.append(box, document.createTextNode(item.displayText));
-          li.append(label);
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "tile";
+          tile.setAttribute("aria-label", "Uncheck " + item.displayText);
+          tile.textContent = item.displayText;
+          tile.addEventListener("click", () => toggle(item));
+          li.append(tile);
           doneEl.append(li);
         }
         if (done.length > 0) {

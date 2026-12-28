@@ -49,7 +49,7 @@ test("household item can be added, checked off, and cleared", async ({
   await expect(page.getByText("Toilet paper")).toBeVisible();
   await expect(page.getByTestId("shopping-list-count")).toHaveText("1 open");
 
-  await page.getByRole("checkbox", { name: "Check off Toilet paper" }).click();
+  await page.getByRole("button", { name: "Check off Toilet paper" }).click();
   await expect(page.getByTestId("shopping-done")).toBeVisible();
   await expect(page.getByTestId("shopping-list-count")).toHaveText("0 open");
 
@@ -79,7 +79,9 @@ test("shop tab works on a phone viewport", async ({ page, flat }) => {
   await expect(page).toHaveURL("/shop");
   await page.getByTestId("shopping-add-input").fill("Milk");
   await page.getByTestId("shopping-add-button").click();
-  await expect(page.getByText("Milk")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check off Milk" })).toBeVisible();
+  await page.getByRole("button", { name: "Check off Milk" }).click();
+  await expect(page.getByRole("button", { name: "Uncheck Milk" })).toBeVisible();
 });
 
 test("checking off still works offline after the list was loaded", async ({
@@ -104,13 +106,13 @@ test("checking off still works offline after the list was loaded", async ({
   await expect(page.getByText("Bananas")).toBeVisible();
   await expect(page.getByTestId("shopping-offline")).toBeVisible();
 
-  await page.getByRole("checkbox", { name: "Check off Bananas" }).click();
+  await page.getByRole("button", { name: "Check off Bananas" }).click();
   await expect(page.getByTestId("shopping-done-item")).toBeVisible();
 
   await context.setOffline(false);
   await expect(page.getByTestId("shopping-offline")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("checkbox", { name: "Uncheck Bananas" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Uncheck Bananas" })).toBeVisible();
 });
 
 test("manifest and service worker are served", async ({ request }) => {

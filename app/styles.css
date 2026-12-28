@@ -74,3 +74,46 @@ img {
     opacity: 1;
   }
 }
+
+/* Bring-style shopping tiles: tap the whole box to check an item off. */
+.shop-tile {
+  position: relative;
+  min-height: 96px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.shop-tile-open {
+  background: #e07856;
+  color: #fff;
+}
+.shop-tile-done {
+  background: #d3f9d8;
+  color: #2b8a3e;
+}
+.shop-tile-hit {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 96px;
+  padding: 28px 12px 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.shop-tile-label {
+  display: block;
+  width: 100%;
+}
+.shop-tile-done .shop-tile-hit {
+  text-decoration: line-through;
+}
+.shop-tile-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
