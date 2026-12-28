@@ -182,6 +182,11 @@ Finalise opens the public handoff page (`/h/:flatId`). That page is
 what Bring! imports. The in-app list is filled at the same time, and
 the household can ignore it while they still shop in Bring!.
 
+Agents can read and edit the same list over MCP:
+`kochbuch_get_shopping_list` / `kochbuch_update_shopping_list`
+(add a household item, check or uncheck a line, remove a line, clear
+checked lines). Finalise itself stays UI-only.
+
 The handoff page also shows a **combined shopping list** on top that
 merges near-duplicate ingredients across recipes (e.g. `"300 g tomato"`
 + `"300 g tomatos"` → `"600 g tomato"`). An LLM proposes the
@@ -235,6 +240,8 @@ view of it yet. Agents can pull a flat-scoped dump via the MCP tool
 cooked — with cook/recipe names on each cooked row) and analyze locally.
 Live Draft / In stock state is separate: `kochbuch_get_plan` /
 `kochbuch_update_plan` (finalise / Bring! handoff remains UI-only).
+The running shopping list is `kochbuch_get_shopping_list` /
+`kochbuch_update_shopping_list`.
 
 ## 5. Users & access
 
