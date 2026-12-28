@@ -134,6 +134,62 @@ export async function clearShopOfflineState(): Promise<void> {
   });
 }
 
+/**
+ * What this screen has already shown the shopper. A later server
+ * snapshot must not undo it: `null` means the item was removed.
+ */
+export type ShopAcceptance = Map<string, boolean | null>;
+
+export function acceptOp(
+  accepted: ShopAcceptance,
+  op: ShopOutboxOp,
+  items: ShopItem[],
+): ShopAcceptance {
+  const next = new Map(accepted);
+  if (op.intent === "add") next.set(op.itemId, false);
+  else if (op.intent === "set-checked") next.set(op.itemId, op.checked);
+  else if (op.intent === "remove") next.set(op.itemId, null);
+  else {
+    for (const item of items) {
+      if (item.checked) next.set(item.id, null);
+    }
+  }
+  return next;
+}
+
+/** True when `server` still contains every change this screen applied. */
+export function snapshotAgrees(
+  server: ShopItem[],
+  accepted: ShopAcceptance,
+): boolean {
+  const byId = new Map(server.map((item) => [item.id, item]));
+  for (const [id, expected] of accepted) {
+    const row = byId.get(id);
+    if (expected === null) {
+      if (row) return false;
+    } else if (!row || row.checked !== expected) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Copy icons onto the local list without touching check-off. */
+export function mergeServerIcons(
+  local: ShopItem[],
+  server: ShopItem[],
+): ShopItem[] {
+  const icons = new Map(server.map((item) => [item.id, item.iconId]));
+  let changed = false;
+  const next = local.map((item) => {
+    const iconId = icons.get(item.id);
+    if (!iconId || iconId === item.iconId) return item;
+    changed = true;
+    return { ...item, iconId };
+  });
+  return changed ? next : local;
+}
+
 export function applyOp(items: ShopItem[], op: ShopOutboxOp): ShopItem[] {
   if (op.intent === "add") {
     if (items.some((item) => item.id === op.itemId)) return items;

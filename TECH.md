@@ -257,7 +257,9 @@ shopping_list_items
 
 Finalise appends the current combined lines. Unchecked duplicates with
 the same display text are skipped. The `/shop` client mirrors this
-table into IndexedDB and queues mutations while offline.
+table into IndexedDB and queues mutations while offline. A check-off
+is shown immediately. A reload that is still missing that change is
+ignored, so the tile does not jump back while the server catches up.
 
 Shop tiles may show an icon from `public/shop-icons/<id>.svg`. The
 `/shop` loader embeds each line and each icon description with the

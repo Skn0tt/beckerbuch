@@ -11,13 +11,17 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import {
+  acceptOp,
   applyOp,
   enqueueOp,
   flushOutbox,
+  mergeServerIcons,
   postShopOp,
   readOutbox,
   readShopCache,
+  snapshotAgrees,
   writeShopCache,
+  type ShopAcceptance,
   type ShopItem,
   type ShopOutboxOp,
 } from "../lib/shop-offline";
@@ -42,11 +46,29 @@ export function ShoppingList({
   const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [seenLoaderItems, setSeenLoaderItems] = useState(initialItems);
+  const [accepted, setAccepted] = useState<ShopAcceptance>(() => new Map());
+  const itemsRef = useRef(items);
+  const itemsStamp = useRef(0);
+  const seenStamp = useRef(0);
+  const revalidateRef = useRef(revalidator.revalidate);
 
   if (initialItems !== seenLoaderItems) {
     setSeenLoaderItems(initialItems);
-    setItems(initialItems);
+    if (snapshotAgrees(initialItems, accepted)) {
+      setItems(initialItems);
+    } else {
+      setItems((current) => mergeServerIcons(current, initialItems));
+    }
   }
+
+  useEffect(() => {
+    if (itemsStamp.current === seenStamp.current) itemsRef.current = items;
+    seenStamp.current = itemsStamp.current;
+  }, [items]);
+
+  useEffect(() => {
+    revalidateRef.current = revalidator.revalidate;
+  }, [revalidator.revalidate]);
 
   const openItems = useMemo(
     () => items.filter((item) => !item.checked),
@@ -58,8 +80,8 @@ export function ShoppingList({
   );
 
   useEffect(() => {
-    void writeShopCache({ flatId, csrfToken, items: initialItems });
-  }, [flatId, csrfToken, initialItems]);
+    void writeShopCache({ flatId, csrfToken, items });
+  }, [flatId, csrfToken, items]);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,13 +102,24 @@ export function ShoppingList({
   }, [flatId]);
 
   useEffect(() => {
+    let cancelled = false;
     const sync = async () => {
-      setOnline(navigator.onLine);
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) {
+        if (!cancelled) setOnline(false);
+        return;
+      }
+      if (!cancelled) setOnline(true);
+      const queued = await readOutbox();
+      if (cancelled) return;
+      if (queued.length === 0) {
+        setPending(0);
+        return;
+      }
       const ok = await flushOutbox(csrfToken);
+      if (cancelled) return;
       const left = await readOutbox();
       setPending(left.length);
-      if (ok) revalidator.revalidate();
+      if (ok) void revalidateRef.current();
     };
     const onOnline = () => {
       void sync();
@@ -96,19 +129,25 @@ export function ShoppingList({
     window.addEventListener("offline", onOffline);
     void sync();
     return () => {
+      cancelled = true;
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, [csrfToken, revalidator]);
+  }, [csrfToken]);
 
-  async function commit(op: ShopOutboxOp, next: ShopItem[]) {
+  async function commit(op: ShopOutboxOp) {
+    const before = itemsRef.current;
+    const next = applyOp(before, op);
+    itemsStamp.current += 1;
+    itemsRef.current = next;
+    setAccepted((current) => acceptOp(current, op, before));
     setItems(next);
     setError(null);
     await writeShopCache({ flatId, csrfToken, items: next });
     if (navigator.onLine) {
       const ok = await postShopOp(csrfToken, op);
       if (ok) {
-        revalidator.revalidate();
+        void revalidateRef.current();
         return;
       }
     }
@@ -131,7 +170,7 @@ export function ShoppingList({
       displayText,
     };
     setDraft("");
-    await commit(op, applyOp(items, op));
+    await commit(op);
   }
 
   async function toggle(item: ShopItem) {
@@ -141,7 +180,7 @@ export function ShoppingList({
       itemId: item.id,
       checked: !item.checked,
     };
-    await commit(op, applyOp(items, op));
+    await commit(op);
   }
 
   async function remove(item: ShopItem) {
@@ -150,12 +189,12 @@ export function ShoppingList({
       intent: "remove",
       itemId: item.id,
     };
-    await commit(op, applyOp(items, op));
+    await commit(op);
   }
 
   async function clearDone() {
     const op: ShopOutboxOp = { id: newOpId(), intent: "clear-checked" };
-    await commit(op, applyOp(items, op));
+    await commit(op);
   }
 
   return (

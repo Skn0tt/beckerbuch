@@ -61,6 +61,69 @@ test("household item can be added, checked off, and cleared", async ({
   await expect(page.getByText("Toilet paper")).toHaveCount(0);
 });
 
+test("check-off stays put while a slower reload is still in flight", async ({
+  page,
+  flat,
+}) => {
+  await login(page, flat.user);
+  await page.goto("/shop");
+  await page.getByTestId("shopping-add-input").fill("Milk");
+  await page.getByTestId("shopping-add-button").click();
+  await expect(page.getByRole("button", { name: "Check off Milk" })).toBeVisible();
+
+  await page.route("**/shop.data**", async (route) => {
+    if (route.request().method() === "GET") {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    await route.continue();
+  });
+
+  await page.evaluate(() => {
+    const log: string[] = [];
+    (window as unknown as { __shopStates: string[] }).__shopStates = log;
+    const read = () => {
+      const text = (selector: string) =>
+        [...document.querySelectorAll(selector)].map((el) => el.textContent ?? "");
+      log.push(
+        JSON.stringify({
+          open: text('[data-testid="shopping-open-item"]'),
+          done: text('[data-testid="shopping-done-item"]'),
+        }),
+      );
+    };
+    read();
+    new MutationObserver(read).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  });
+
+  await page.getByRole("button", { name: "Check off Milk" }).click();
+  await expect(page.getByRole("button", { name: "Uncheck Milk" })).toBeVisible();
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Uncheck Milk" }).click();
+  await expect(page.getByRole("button", { name: "Check off Milk" })).toBeVisible();
+  await page.waitForTimeout(1200);
+
+  const states = await page.evaluate(
+    () => (window as unknown as { __shopStates: string[] }).__shopStates,
+  );
+  let phase: "open" | "done" | "reopened" = "open";
+  for (const raw of states) {
+    const state = JSON.parse(raw) as { open: string[]; done: string[] };
+    const inOpen = state.open.some((text) => text.includes("Milk"));
+    const inDone = state.done.some((text) => text.includes("Milk"));
+    if (phase === "open" && inDone && !inOpen) phase = "done";
+    else if (phase === "done" && inOpen && !inDone) phase = "reopened";
+    else if (phase === "reopened" && inDone && !inOpen) {
+      throw new Error(`Milk returned to done after unchecking: ${raw}`);
+    }
+  }
+  expect(phase).toBe("reopened");
+});
+
 test("long-press menu removes an item", async ({ page, flat }) => {
   await login(page, flat.user);
   await page.goto("/shop");
