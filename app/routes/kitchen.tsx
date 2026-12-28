@@ -229,7 +229,7 @@ export async function action({ request }: Route.ActionArgs) {
     } catch (err) {
       console.warn("[finalise] shopping list append failed:", err);
     }
-    return redirect("/shop");
+    return redirect(`/h/${ctx.flat.id}`);
   }
 
   if (action.intent === "mark-cooked") {

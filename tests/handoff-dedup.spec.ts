@@ -39,8 +39,7 @@ async function finalise(page: Page, flatId: string) {
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
-  await page.goto(`/h/${flatId}`);
+  await expect(page).toHaveURL(`/h/${flatId}`);
 }
 
 async function jsonLd(page: Page): Promise<{ recipeIngredient: string[] }> {

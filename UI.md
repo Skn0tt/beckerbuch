@@ -376,14 +376,17 @@ DESKTOP (modal)                                       MOBILE (sheet)
 └──────────────────────────────────────────────┘     └──────────────────────────────────┘
 ```
 
-- "Finalise →" runs the transition (DESIGN.md §4.3) and immediately opens **Shopping list** (§8).
+- "Finalise →" runs the transition (DESIGN.md §4.3) and opens the
+  Bring! handoff (§8b). The in-app list (§8) is filled too, and can
+  be ignored.
 - No undo. The previous draft state is gone.
 
 ---
 
 ## 8. Shopping list
 
-**Purpose:** the in-store buy list. Finalise opens `/shop`. Recipe
+**Purpose:** the in-store buy list. Finalise fills it, then opens the
+Bring! handoff instead, so the list can sit unused. Recipe
 lines and household items share one Bring-like tile grid: add at the
 top, tap a tile to check it off, done tiles collect at the bottom.
 A tile shows a small icon when the item is close to a known icon

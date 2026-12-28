@@ -154,10 +154,11 @@ When we're ready to shop, one person hits **Finalise**.
 Finalising:
 
 1. Snapshots the combined shopping list.
-2. Adds the combined ingredient lines to the shopping list (see §4.4).
+2. Adds the combined ingredient lines to the in-app shopping list (see §4.4).
 3. Moves every recipe in the draft into **In stock** (carrying its target
    quantity and assigned cook, if any).
 4. Empties the draft so the next planning cycle can start clean.
+5. Opens the Bring! handoff, where **Send to Bring!** imports that batch.
 
 ### 4.4 Shopping list
 
@@ -177,8 +178,9 @@ changes sync when the phone is back online. One person shopping at a
 time is the normal case, so the client keeps a local copy plus a
 mutation queue rather than a CRDT.
 
-The old public handoff page (`/h/:flatId`) still renders the latest
-finalise batch, but Finalise now opens `/shop`.
+Finalise opens the public handoff page (`/h/:flatId`). That page is
+what Bring! imports. The in-app list is filled at the same time, and
+the household can ignore it while they still shop in Bring!.
 
 The handoff page also shows a **combined shopping list** on top that
 merges near-duplicate ingredients across recipes (e.g. `"300 g tomato"`

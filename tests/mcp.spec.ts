@@ -1496,7 +1496,7 @@ test.describe("MCP server", () => {
     await page.goto("/kitchen");
     await page.getByRole("button", { name: "Finalise draft" }).click();
     await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-    await expect(page).toHaveURL("/shop");
+    await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
     await page.goto("/kitchen");
     await page
       .getByText(`In stock ${recipeNames.length}`, { exact: true })
@@ -1729,7 +1729,7 @@ test.describe("MCP server", () => {
     await page.goto("/kitchen");
     await page.getByRole("button", { name: "Finalise draft" }).click();
     await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-    await expect(page).toHaveURL("/shop");
+    await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
     await page.goto("/kitchen");
     await expect(
       page.getByText(`In stock ${expectedStockCount}`, { exact: true }),

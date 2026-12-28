@@ -151,7 +151,9 @@ test("finalise puts recipe ingredients on the shopping list", async ({
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("link", { name: "Send to Bring!" })).toBeVisible();
+  await page.goto("/shop");
   await expect(page.getByText("400 g spaghetti")).toBeVisible();
   await expect(page.getByTestId("shopping-item-icon")).toHaveAttribute(
     "src",
@@ -213,9 +215,10 @@ test("checking off still works offline after the list was loaded", async ({
   await expect(page.getByTestId("shopping-done-item")).toBeVisible();
 
   await context.setOffline(false);
-  await expect(page.getByTestId("shopping-offline")).toHaveCount(0);
-  await page.reload();
+  await page.waitForFunction(() => navigator.onLine);
+  await page.goto("/shop");
   await expect(page.getByRole("button", { name: "Uncheck Bananas" })).toBeVisible();
+  await expect(page.getByTestId("shopping-offline")).toHaveCount(0);
 });
 
 test("manifest and service worker are served", async ({ request }) => {

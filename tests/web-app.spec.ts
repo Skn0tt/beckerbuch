@@ -111,8 +111,7 @@ async function openHandoff(
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
-  await page.goto(`/h/${flat.id}`);
+  await expect(page).toHaveURL(`/h/${flat.id}`);
 }
 
 // Don't hit the real Bring! API when the spec follows the deeplink.

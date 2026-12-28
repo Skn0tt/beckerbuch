@@ -671,7 +671,8 @@ Marking a stock entry as cooked is the symmetric one-liner:
   concurrent finaliser's just-finalised rows are skipped instead of
   overwritten.
 - The action appends the combined lines to `shopping_list_items` and
-  returns `redirect("/shop")` on success.
+  returns `redirect("/h/:flatId")` on success, so Bring! import stays
+  the step after Finalise.
 - Concurrency: two members hitting Finalise simultaneously each
   finalise whatever was still in draft when their transaction
   started. The second tx may find an empty draft (no-op) or a

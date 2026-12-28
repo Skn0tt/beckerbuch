@@ -146,7 +146,7 @@ test("note: persists through finalise into the in-stock lane", async ({
 
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   // Back to the kitchen, switch to the In stock lane.
   await page.goto("/kitchen?lane=stock");
@@ -159,7 +159,7 @@ test("note: editable on in-stock items too", async ({ page, flat }) => {
 
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=stock");
   await page
@@ -249,7 +249,7 @@ test("note: mobile stock card keeps title top, quantity top-right, and avatar/no
   await addPastaToDraftAndOpenKitchen(page);
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
   await page.goto("/kitchen?lane=stock");
 
   const stockCard = page
@@ -298,7 +298,7 @@ test("note: desktop stock card keeps title top, quantity top-right, and avatar/n
   await addPastaToDraftAndOpenKitchen(page);
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
   await page.goto("/kitchen?lane=stock");
 
   const stockCard = page
@@ -359,7 +359,7 @@ test("note: does NOT appear on the public /h/:flatId handoff page", async ({
 
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL("/shop");
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   // Anonymous visitor on the public handoff page.
   const anon = await browser.newContext();
