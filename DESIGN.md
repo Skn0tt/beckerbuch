@@ -1,7 +1,7 @@
 # cookbook — Design
 
 > Recipe collection + shopping-list planner for a flat-share, optimised for the
-> draft → finalise → in-stock → cook loop, with one-click handoff to **Bring!**.
+> draft → finalise → shop → in-stock → cook loop.
 >
 > **Status:** Product spec, v1. Technical design lives elsewhere.
 
@@ -11,14 +11,15 @@
 
 Our flat keeps a growing list of recipes we like. Once a week we sit down,
 pick a handful for the coming days, scale them up or down, and turn that into
-a single combined shopping list. We send that list into Bring! and go shop.
+a single combined shopping list. We shop from the in-app list, including
+offline in the supermarket, and go shop.
 When we come home, the recipes we just shopped for are "in stock" — anyone in
 the flat can grab one, cook it, and tick it off.
 
 cookbook is the quiet helper for that loop. It is **not** a meal planner with
 calendars, not a nutrition tracker, not a recipe discovery feed. It is the
 shared notebook + clipboard + fridge-whiteboard that our flat already has,
-just digital, shared, and good at exporting to Bring!.
+just digital, shared, and usable in the shop without a third-party list app.
 
 ## 2. Who it's for
 
@@ -26,7 +27,7 @@ A single flat (household) of a few people who:
 
 - already collaborate on shopping and cooking,
 - have a shared bank of recipes they cycle through,
-- use **Bring!** for the actual shop.
+- shop from a shared list on their phones.
 
 Everything in v1 sits behind login. There is no public surface.
 
@@ -38,7 +39,7 @@ Everything in v1 sits behind login. There is no public surface.
 | **User**           | A person. Belongs to exactly one flat in v1.                               |
 | **Recipe**         | A reusable definition: name, ingredients at a base quantity, steps.        |
 | **Draft**          | The single in-progress shopping list for the flat.                         |
-| **Shopping list**  | The set of recipes that just went into Bring! when a draft was finalised.  |
+| **Shopping list**  | The running buy-list: recipe lines from Finalise plus household items. Check-off is per line. |
 | **In stock**       | Recipes the flat currently has the ingredients for. The "ready to cook" board. |
 | **Cooked history** | A log of what got cooked, when, and by whom.                               |
 
@@ -51,7 +52,7 @@ Everything in v1 sits behind login. There is no public surface.
         ▲                                                       │ export
         │ edit / add new                                        ▼
         │                                                  ┌─────────┐
-        │                       cook & tick off            │ Bring!  │
+        │                       cook & tick off            │  Shop   │
         │                  ┌──────────────────────┐        └─────────┘
         │                  ▼                      │             │
         │           ┌──────────────┐    ┌─────────┴──────┐      │
@@ -139,12 +140,12 @@ The draft shows two views side by side (or stacked on mobile):
 
 - **Recipes in this draft** — the human-meaningful list.
 - **Combined shopping list** — ingredients across all recipes, summed and
-  deduplicated by `(item, unit)`. This is the preview of what will land in
-  Bring!.
+  deduplicated by `(item, unit)`. This is the preview of what will land on
+  the Shop tab after Finalise.
 
 > **Out of scope for v1:** ad-hoc non-recipe items in the list (e.g. toilet
 > paper). The list is purely the union of recipe ingredients. If we want
-> household items, we add them straight in Bring!.
+> household items, we add them on the Shop tab.
 
 ### 4.3 Finalising
 
@@ -153,23 +154,33 @@ When we're ready to shop, one person hits **Finalise**.
 Finalising:
 
 1. Snapshots the combined shopping list.
-2. Exports it to Bring! (see §4.4).
+2. Adds the combined ingredient lines to the in-app shopping list (see §4.4).
 3. Moves every recipe in the draft into **In stock** (carrying its target
    quantity and assigned cook, if any).
 4. Empties the draft so the next planning cycle can start clean.
+5. Opens the Bring! handoff, where **Send to Bring!** imports that batch.
 
-### 4.4 Bring! handoff
+### 4.4 Shopping list
 
-We export the combined shopping list as a public page (`/h/:flatId`)
-that exposes [recipe schema.org JSON-LD](https://schema.org/Recipe).
-A **Send to Bring!** button on that page is Bring!'s official no-JS
-deeplink (`api.getbring.com/rest/bringrecipes/deeplink`); Bring then
-fetches the page URL and scrapes `recipeIngredient`. The same JSON-LD
-also works if someone shares the URL into Bring! some other way.
+Finalise appends the combined buyable lines to the flat's running
+shopping list (`/shop`). Household items such as toilet paper can be
+added by hand on the same list. Check-off is per line, not per recipe.
+On the Shop tab each line is a tappable tile, like Bring: tap the box
+to mark it bought. Long-press or right-click opens a menu to remove
+the item. Each tile can show an icon. Icon descriptions are
+embedded with the same model as ingredient dedup, and a line gets the
+nearest icon when that match is close enough. Otherwise the tile stays
+text-only. The SVG for an icon is fetched only when that tile is shown.
 
-> The Bring! integration is a one-way push; cookbook never reads back from
-> Bring!. If something gets bought outside the list, that's invisible to us
-> and that's fine.
+The Shop tab is installable as a PWA. After the list has been opened
+once online, check-off and adding items keep working offline; pending
+changes sync when the phone is back online. One person shopping at a
+time is the normal case, so the client keeps a local copy plus a
+mutation queue rather than a CRDT.
+
+Finalise opens the public handoff page (`/h/:flatId`). That page is
+what Bring! imports. The in-app list is filled at the same time, and
+the household can ignore it while they still shop in Bring!.
 
 The handoff page also shows a **combined shopping list** on top that
 merges near-duplicate ingredients across recipes (e.g. `"300 g tomato"`
@@ -253,7 +264,6 @@ To keep the scope honest, these are explicitly **not** in v1:
 - Calendar / day-by-day meal planning.
 - Nutrition info.
 - Pantry tracking beyond the in-stock board (no "we have 200g flour left").
-- Ad-hoc / household items in the shopping list.
 - Per-line ingredient editing in the draft (only the recipe-wide target
   quantity is adjustable).
 - Multiple concurrent drafts.
@@ -261,7 +271,7 @@ To keep the scope honest, these are explicitly **not** in v1:
 - Ratings, comments, social features.
 - Importing recipe metadata beyond schema.org JSON-LD (microdata,
   hRecipe, RDFa) — effectively extinct on the modern web.
-- Reading state back from Bring!.
+- Recipe-level shop progress (0–100% bought). Check-off stays per list line.
 
 ## 8. Future: public collections (v2 placeholder)
 
@@ -280,8 +290,8 @@ attribution, forking into another flat's collection.
 
 ## 9. Glossary
 
-- **Bring!** — third-party shopping-list app (getbring.com) used by the
-  household for the actual in-store shop.
+- **Shopping list** — the running in-app buy list on `/shop`, including
+  household items and offline check-off.
 - **Base quantity** — the serving size a recipe's ingredients are written
   for (e.g. "serves 4"). The default starting point when the recipe is
   added to the draft.

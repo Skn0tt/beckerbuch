@@ -5,6 +5,7 @@ import {
   integer,
   numeric,
   timestamp,
+  boolean,
   primaryKey,
   uniqueIndex,
   index,
@@ -365,3 +366,41 @@ export const ingredientEmbeddings = pgTable(
 );
 
 export type IngredientEmbedding = typeof ingredientEmbeddings.$inferSelect;
+
+/**
+ * Running household shopping list. Recipe lines land here at Finalise;
+ * household items are added by hand. Check-off is per line, not per recipe.
+ * Client-generated UUIDs keep offline adds idempotent on replay.
+ */
+export const shoppingListItems = pgTable(
+  "shopping_list_items",
+  {
+    id: uuid("id").primaryKey(),
+    flatId: uuid("flat_id")
+      .notNull()
+      .references(() => flats.id, { onDelete: "cascade" }),
+    displayText: text("display_text").notNull(),
+    checked: boolean("checked").notNull().default(false),
+    source: text("source").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("shopping_list_items_flat_idx").on(t.flatId, t.checked, t.createdAt),
+    check(
+      "shopping_list_items_source",
+      sql`${t.source} in ('manual', 'finalise')`,
+    ),
+    check(
+      "shopping_list_items_display_text_len",
+      sql`char_length(${t.displayText}) >= 1 and char_length(${t.displayText}) <= 200`,
+    ),
+  ],
+);
+
+export type ShoppingListItem = typeof shoppingListItems.$inferSelect;

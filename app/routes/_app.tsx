@@ -54,11 +54,12 @@ export function shouldRevalidate({
 const MOBILE_NAV = [
   { to: "/", label: "Recipes", end: true },
   { to: "/kitchen", label: "Kitchen" },
+  { to: "/shop", label: "Shop" },
 ];
 
 // Top-level destinations reachable from the mobile tab bar. On these there is
 // nowhere to go "back" to, so the header back arrow is hidden.
-const TOP_LEVEL_ROUTES = new Set(["/", "/kitchen"]);
+const TOP_LEVEL_ROUTES = new Set(["/", "/kitchen", "/shop"]);
 
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { user, flat } = loaderData;
@@ -117,6 +118,16 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
             </Anchor>
           </Group>
           <Group gap="sm">
+            <Anchor
+              component={Link}
+              to="/shop"
+              prefetch="intent"
+              visibleFrom="md"
+              fw={location.pathname === "/shop" ? 600 : 400}
+              data-testid="desktop-shop-link"
+            >
+              Shop
+            </Anchor>
             <VisuallyHidden data-testid="current-user">
               {user.displayName}
             </VisuallyHidden>

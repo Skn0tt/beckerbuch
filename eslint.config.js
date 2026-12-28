@@ -54,6 +54,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ["public/sw.js"],
+    languageOptions: {
+      globals: { ...globals.serviceworker },
+    },
+  },
+  {
     // Playwright fixtures use empty `{}` destructuring + a `use` callback
     // that linters mistake for a React hook. Neither rule applies in tests.
     files: ["tests/**/*.ts"],

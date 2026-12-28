@@ -74,3 +74,78 @@ img {
     opacity: 1;
   }
 }
+
+/* Bring-style shopping tiles: tap the whole box to check an item off. */
+.shop-tile {
+  position: relative;
+  min-height: 96px;
+  border-radius: 14px;
+  overflow: visible;
+}
+.shop-tile-open {
+  background: #e07856;
+  color: #fff;
+}
+.shop-tile-done {
+  background: #d3f9d8;
+  color: #2b8a3e;
+}
+.shop-tile-icon {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+}
+.shop-tile-done .shop-tile-icon {
+  filter: brightness(0.45);
+}
+.shop-tile-hit {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 108px;
+  padding: 48px 12px 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  -webkit-touch-callout: none;
+  user-select: none;
+  border-radius: 14px;
+}
+.shop-tile-label {
+  display: block;
+  width: 100%;
+}
+.shop-tile-done .shop-tile-hit {
+  text-decoration: line-through;
+}
+.shop-tile-menu {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+.shop-tile-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}

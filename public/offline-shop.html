@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#E07856" />
+    <title>Shopping list</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        padding: 16px;
+      }
+      .banner { color: #b45309; margin: 0 0 16px; }
+      form { display: flex; gap: 8px; margin-bottom: 16px; }
+      input { flex: 1; font-size: 16px; padding: 8px; }
+      button { font-size: 16px; padding: 8px 12px; }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (min-width: 48em) {
+        ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      li { margin: 0; position: relative; }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-end;
+        gap: 8px;
+        width: 100%;
+        min-height: 108px;
+        padding: 12px;
+        border: 0;
+        border-radius: 14px;
+        background: #e07856;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 600;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: break-word;
+        -webkit-touch-callout: none;
+        user-select: none;
+      }
+      .tile-menu {
+        position: absolute;
+        z-index: 2;
+        top: 8px;
+        right: 8px;
+        min-width: 120px;
+        padding: 4px;
+        border-radius: 10px;
+        background: #fff;
+        color: #222;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+      }
+      .tile-menu button {
+        display: block;
+        width: 100%;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        text-align: left;
+      }
+      li.done .tile {
+        background: #d3f9d8;
+        color: #2b8a3e;
+        text-decoration: line-through;
+      }
+      .muted { color: #666; }
+    </style>
+  </head>
+  <body>
+    <p class="banner" data-testid="shopping-offline">
+      Offline — you can keep checking items. Changes sync when you are back online.
+    </p>
+    <form id="add-form">
+      <input id="add-input" data-testid="shopping-add-input" placeholder="Toilet paper" />
+      <button type="submit" data-testid="shopping-add-button">Add</button>
+    </form>
+    <p class="muted" id="empty">Nothing on the list yet.</p>
+    <ul id="open"></ul>
+    <h2 id="done-heading" hidden>Done</h2>
+    <ul id="done"></ul>
+    <script>
+      const DB_NAME = "beckerbuch-shop";
+      const DB_VERSION = 1;
+      const CACHE_STORE = "cache";
+      const OUTBOX_STORE = "outbox";
+      const META_KEY = "current";
+
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(CACHE_STORE)) db.createObjectStore(CACHE_STORE);
+            if (!db.objectStoreNames.contains(OUTBOX_STORE)) {
+              db.createObjectStore(OUTBOX_STORE, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function txDone(tx) {
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function readCurrent() {
+        const db = await openDb();
+        const cache = await new Promise((resolve, reject) => {
+          const tx = db.transaction(CACHE_STORE, "readonly");
+          const req = tx.objectStore(CACHE_STORE).get(META_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return cache;
+      }
+
+      async function writeCurrent(cache) {
+        const db = await openDb();
+        const tx = db.transaction(CACHE_STORE, "readwrite");
+        tx.objectStore(CACHE_STORE).put(cache, META_KEY);
+        tx.objectStore(CACHE_STORE).put(cache, cache.flatId);
+        await txDone(tx);
+        db.close();
+      }
+
+      async function enqueue(op) {
+        const db = await openDb();
+        const tx = db.transaction(OUTBOX_STORE, "readwrite");
+        tx.objectStore(OUTBOX_STORE).put(op);
+        await txDone(tx);
+        db.close();
+      }
+
+      function applyOp(items, op) {
+        if (op.intent === "add") {
+          if (items.some((item) => item.id === op.itemId)) return items;
+          return items.concat([{
+            id: op.itemId,
+            displayText: op.displayText,
+            checked: false,
+            source: "manual",
+            updatedAt: new Date().toISOString(),
+          }]);
+        }
+        if (op.intent === "set-checked") {
+          return items.map((item) =>
+            item.id === op.itemId ? { ...item, checked: op.checked } : item,
+          );
+        }
+        if (op.intent === "remove") {
+          return items.filter((item) => item.id !== op.itemId);
+        }
+        return items.filter((item) => !item.checked);
+      }
+
+      let state = { flatId: "", csrfToken: "", items: [] };
+      const LONG_PRESS_MS = 500;
+
+      function bindTile(li, tile, item) {
+        let timer = null;
+        let start = null;
+        let suppressClick = false;
+
+        function clearTimer() {
+          if (timer != null) {
+            clearTimeout(timer);
+            timer = null;
+          }
+        }
+
+        function closeMenus() {
+          for (const menu of document.querySelectorAll(".tile-menu")) menu.remove();
+        }
+
+        function openMenu() {
+          suppressClick = true;
+          closeMenus();
+          const menu = document.createElement("div");
+          menu.className = "tile-menu";
+          menu.setAttribute("role", "menu");
+          menu.dataset.testid = "shopping-item-menu";
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.setAttribute("role", "menuitem");
+          remove.setAttribute("aria-label", "Remove " + item.displayText);
+          remove.textContent = "Remove";
+          remove.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void persist({
+              id: crypto.randomUUID(),
+              intent: "remove",
+              itemId: item.id,
+            });
+          });
+          menu.append(remove);
+          li.append(menu);
+        }
+
+        tile.addEventListener("pointerdown", (event) => {
+          suppressClick = false;
+          start = { x: event.clientX, y: event.clientY };
+          clearTimer();
+          timer = setTimeout(openMenu, LONG_PRESS_MS);
+        });
+        tile.addEventListener("pointermove", (event) => {
+          if (!start) return;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          if (dx * dx + dy * dy > 100) clearTimer();
+        });
+        tile.addEventListener("pointerup", clearTimer);
+        tile.addEventListener("pointercancel", clearTimer);
+        tile.addEventListener("pointerleave", clearTimer);
+        tile.addEventListener("contextmenu", (event) => {
+          event.preventDefault();
+          openMenu();
+        });
+        tile.addEventListener("click", (event) => {
+          if (suppressClick) {
+            event.preventDefault();
+            suppressClick = false;
+            return;
+          }
+          void toggle(item);
+        });
+      }
+
+      document.addEventListener("pointerdown", (event) => {
+        const target = event.target;
+        if (target instanceof Node && target.closest && target.closest(".tile-menu")) {
+          return;
+        }
+        for (const menu of document.querySelectorAll(".tile-menu")) menu.remove();
+      });
+
+      function render() {
+        const open = state.items.filter((item) => !item.checked);
+        const done = state.items.filter((item) => item.checked);
+        const openEl = document.getElementById("open");
+        const doneEl = document.getElementById("done");
+        const empty = document.getElementById("empty");
+        const doneHeading = document.getElementById("done-heading");
+        openEl.innerHTML = "";
+        doneEl.innerHTML = "";
+        empty.hidden = state.items.length > 0;
+        doneHeading.hidden = done.length === 0;
+        for (const item of open) {
+          const li = document.createElement("li");
+          li.dataset.testid = "shopping-open-item";
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "tile";
+          tile.setAttribute("aria-label", "Check off " + item.displayText);
+          if (item.iconId) {
+            const img = document.createElement("img");
+            img.src = "/shop-icons/" + item.iconId + ".svg";
+            img.alt = "";
+            img.loading = "lazy";
+            img.width = 36;
+            img.height = 36;
+            img.dataset.testid = "shopping-item-icon";
+            tile.append(img);
+          }
+          tile.append(document.createTextNode(item.displayText));
+          bindTile(li, tile, item);
+          li.append(tile);
+          openEl.append(li);
+        }
+        for (const item of done) {
+          const li = document.createElement("li");
+          li.className = "done";
+          li.dataset.testid = "shopping-done-item";
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "tile";
+          tile.setAttribute("aria-label", "Uncheck " + item.displayText);
+          if (item.iconId) {
+            const img = document.createElement("img");
+            img.src = "/shop-icons/" + item.iconId + ".svg";
+            img.alt = "";
+            img.loading = "lazy";
+            img.width = 36;
+            img.height = 36;
+            tile.append(img);
+          }
+          tile.append(document.createTextNode(item.displayText));
+          bindTile(li, tile, item);
+          li.append(tile);
+          doneEl.append(li);
+        }
+        if (done.length > 0) {
+          doneEl.dataset.testid = "shopping-done";
+        }
+      }
+
+      async function persist(op) {
+        state.items = applyOp(state.items, op);
+        await writeCurrent(state);
+        await enqueue(op);
+        render();
+      }
+
+      async function toggle(item) {
+        await persist({
+          id: crypto.randomUUID(),
+          intent: "set-checked",
+          itemId: item.id,
+          checked: !item.checked,
+        });
+      }
+
+      document.getElementById("add-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const input = document.getElementById("add-input");
+        const displayText = input.value.trim().replace(/\s+/g, " ");
+        if (!displayText) return;
+        input.value = "";
+        await persist({
+          id: crypto.randomUUID(),
+          intent: "add",
+          itemId: crypto.randomUUID(),
+          displayText,
+        });
+      });
+
+      window.addEventListener("online", () => {
+        location.reload();
+      });
+
+      readCurrent().then((cache) => {
+        if (cache) state = cache;
+        render();
+      });
+    </script>
+  </body>
+</html>

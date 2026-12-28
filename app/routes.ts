@@ -9,6 +9,7 @@ export default [
     route("logout", "routes/logout.tsx"),
     route("flat/settings", "routes/flat.settings.tsx"),
     route("kitchen", "routes/kitchen.tsx"),
+    route("shop", "routes/shop.tsx"),
     route("kitchen/combined", "routes/kitchen.combined.ts"),
     route("kitchen/combined/search", "routes/kitchen.combined.search.ts"),
     route("recipes/new", "routes/recipes.new.tsx"),

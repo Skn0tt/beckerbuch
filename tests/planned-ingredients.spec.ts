@@ -63,7 +63,7 @@ test("ingredients tab: shows ingredients from in-stock recipes with recipe name"
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
   // Wait for the finalise redirect to complete before navigating away.
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   // Navigate to the ingredients tab.
   await page.goto("/kitchen?lane=ingredients");
@@ -88,7 +88,7 @@ test("ingredients tab: merges duplicate ingredients into one combined row", asyn
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
 
@@ -123,7 +123,7 @@ test("ingredients tab: re-merges over what's still to cook after a recipe is coo
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   // All three tomato lines share one row titled "tomato".
   await page.goto("/kitchen?lane=ingredients");
@@ -168,7 +168,7 @@ test("ingredients tab: shows recipes from every in-stock finalise batch, not jus
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   // Batch B: finalise a second recipe in a new draft while batch A is still
   // uncooked. This creates two coexisting finalise batches — the case that
@@ -178,7 +178,7 @@ test("ingredients tab: shows recipes from every in-stock finalise batch, not jus
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
 
@@ -205,7 +205,7 @@ test("ingredients tab: keeps unit-incompatible lines on one ingredient row", asy
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
 
@@ -237,7 +237,7 @@ test("ingredients tab: lists rows alphabetically by item name (merges not pinned
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
   await expect(page.getByRole("heading", { name: "Planned ingredients" })).toBeVisible();
@@ -265,7 +265,7 @@ test("ingredients tab: filter icon narrows the list and clears back to full", as
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
   await expect(page.getByTestId("combined-row")).toHaveCount(2);
@@ -306,7 +306,7 @@ test("ingredients tab: filter uses FTS prefix match on item text", async ({
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
   await expect(page.getByTestId("combined-row")).toHaveCount(2);
@@ -331,7 +331,7 @@ test("ingredients tab: empty FTS falls back to embedding synonyms", async ({
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
   await expect(page.getByTestId("combined-row")).toHaveCount(2);
@@ -359,7 +359,7 @@ test("desktop modal: search narrows planned ingredients and clears back to full"
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/");
   await page.getByRole("button", { name: "Ingredients" }).click();
@@ -412,7 +412,7 @@ test("ingredients tab: trigram fallback catches typos", async ({
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   await page.goto("/kitchen?lane=ingredients");
   await expect(page.getByTestId("combined-row")).toHaveCount(2);

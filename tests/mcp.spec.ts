@@ -5,15 +5,20 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { test, expect } from "./fixtures";
 import { login } from "./login";
+import { geminiEmbeddingHandler } from "./mock-handlers";
 import type { Proxy } from "./playwright-mocks/src";
 
 // Set per-test from the `baseURL` fixture. Lives at module scope so
 // the many helpers below don't all need plumbing — see beforeEach.
 let BASE_URL = "";
 
-test.beforeEach(({ baseURL }) => {
+test.beforeEach(async ({ baseURL, mocks }) => {
   if (!baseURL) throw new Error("baseURL fixture not set");
   BASE_URL = baseURL;
+  await mocks.route(
+    "https://generativelanguage.googleapis.com/**",
+    geminiEmbeddingHandler(),
+  );
 });
 
 // Smallest possible valid PNG: 1x1 transparent pixel.

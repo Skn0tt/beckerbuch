@@ -18,7 +18,7 @@ list **or** a single recipe (master-detail in one pane), and a right
 sidebar with Draft + In stock (collapsible). Everything else — recipe
 edit, finalise, Bring! handoff, history, settings — opens as a modal.
 
-**Mobile = two bottom tabs.** `Recipes · Kitchen`. The Kitchen tab uses
+**Mobile = three bottom tabs.** `Recipes · Kitchen · Shop`. The Kitchen tab uses
 a segmented control to switch between Draft, In stock, and Ingredients
 (planned shopping summary over everything currently in stock), mirroring
 the desktop sidebar. Lower-frequency surfaces (history, settings, sign out)
@@ -35,8 +35,8 @@ DESKTOP                                       MOBILE
 │ selected recipe              │          │   │                  │
 │                              │          │   │                  │
 └──────────────────────────────┴──────────┘   ├──────────────────┤
-                                              │  Recipes │ Kitchen│
-                                              └──────────────────┘
+                                              │ Recipes │ Kitchen │ Shop │
+                                              └──────────────────────────┘
 ```
 
 The **⚙** menu (both form factors):
@@ -364,7 +364,7 @@ DESKTOP (modal)                                       MOBILE (sheet)
 │ This will:                                   │     │ This will:                       │
 │  • Move 4 recipes to In stock                │     │  • Move 4 recipes to In stock    │
 │  • Empty the draft                           │     │  • Empty the draft               │
-│  • Open the Bring! handoff page              │     │  • Open the Bring! handoff page  │
+│  • Open the shopping list                    │     │  • Open the shopping list        │
 │                                              │     │                                  │
 │ Recipes:                                     │     │ Recipes:                         │
 │  · Pasta al limone (serves 4)                │     │  · Pasta al limone (serves 4)    │
@@ -376,16 +376,53 @@ DESKTOP (modal)                                       MOBILE (sheet)
 └──────────────────────────────────────────────┘     └──────────────────────────────────┘
 ```
 
-- "Finalise →" runs the transition (DESIGN.md §4.3) and immediately opens **Bring! handoff** (§8).
+- "Finalise →" runs the transition (DESIGN.md §4.3) and opens the
+  Bring! handoff (§8b). The in-app list (§8) is filled too, and can
+  be ignored.
 - No undo. The previous draft state is gone.
 
 ---
 
-## 8. Bring! handoff
+## 8. Shopping list
 
-**Purpose:** push the finalised list into Bring!. The page is public
-(`cookbook.app/h/<flat-id>`) so Bring!'s parser can fetch it without
-cookies.
+**Purpose:** the in-store buy list. Finalise fills it, then opens the
+Bring! handoff instead, so the list can sit unused. Recipe
+lines and household items share one Bring-like tile grid: add at the
+top, tap a tile to check it off, done tiles collect at the bottom.
+A tile shows a small icon when the item is close to a known icon
+description; otherwise it stays text-only. Long-press or right-click
+opens a small menu with **Remove**.
+
+The page has no title of its own. On a phone the **Shop** tab
+already says where you are; on desktop the header **Shop** link does.
+
+```
+MOBILE                                 DESKTOP
+┌──────────────────┐                  ┌──────────────────────────────────────────────┐
+│           2 open │                  │                                       2 open │
+│ [ Toilet paper ] │                  │ Add item [ Toilet paper ________ ] [Add]     │
+│ [Add]            │                  │ ┌──────────┐ ┌──────────┐ ┌──────────┐      │
+│ ┌──────┐ ┌──────┐│                  │ │ 400 g    │ │ Toilet   │ │ milk     │      │
+│ │400 g │ │Toilet││                  │ │spaghetti │ │ paper    │ │          │      │
+│ │spagh.│ │paper ││                  │ └──────────┘ └──────────┘ └──────────┘      │
+│ └──────┘ └──────┘│                  │ Done                          [Clear done]   │
+│ Done             │                  └──────────────────────────────────────────────┘
+│ ┌──────┐         │
+│ │ milk │         │
+│ └──────┘         │
+└──────────────────┘
+```
+
+- Mobile reaches this from the **Shop** tab; desktop from the header
+  **Shop** link or the sidebar **Shopping list** button.
+- Offline, the same screen stays usable after it has been loaded once
+  online. A short banner says changes will sync later.
+
+## 8b. Bring! handoff (legacy)
+
+**Purpose:** the old public export page. Finalise no longer opens it.
+The page is public (`cookbook.app/h/<flat-id>`) so a parser can fetch
+it without cookies.
 
 ```
 DESKTOP / MOBILE (same layout)

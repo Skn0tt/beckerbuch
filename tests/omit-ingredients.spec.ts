@@ -48,7 +48,7 @@ async function finaliseDraft(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
   // Wait for the finalise to commit (redirects to the handoff page) before
   // the caller navigates away — otherwise the in-flight POST can be cancelled.
-  await page.waitForURL(/\/h\//);
+  await page.waitForURL(/\/h\/[0-9a-f-]{36}$/);
 }
 
 test("drafted recipe: omit strikes the line, restore brings it back", async ({

@@ -15,6 +15,12 @@ import {
   recipeUrlFromClipboard,
   recipeUrlFromClipboardData,
 } from "../app/lib/recipe-url";
+import {
+  acceptOp,
+  snapshotAgrees,
+  type ShopItem,
+  type ShopOutboxOp,
+} from "../app/lib/shop-offline";
 
 test.describe("normalizeUnit", () => {
   const cases: [string | null, string | null][] = [
@@ -696,5 +702,42 @@ test.describe("recipeUrlFromClipboard", () => {
         getData: (type) => (type === "text/html" ? html : KPTN_BLURB),
       }),
     ).toBe(KPTN_URL);
+  });
+});
+
+test.describe("shop snapshot agreement", () => {
+  const milk: ShopItem = {
+    id: "milk",
+    displayText: "Milk",
+    checked: false,
+    source: "manual",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+
+  function check(checked: boolean): ShopOutboxOp {
+    return { id: "op", intent: "set-checked", itemId: "milk", checked };
+  }
+
+  test("an older snapshot does not agree with a local check-off", () => {
+    const accepted = acceptOp(new Map(), check(true), [milk]);
+    expect(snapshotAgrees([milk], accepted)).toBe(false);
+    expect(snapshotAgrees([{ ...milk, checked: true }], accepted)).toBe(true);
+  });
+
+  test("unchecking wins over a snapshot that is still checked", () => {
+    const checked = acceptOp(new Map(), check(true), [milk]);
+    const unchecked = acceptOp(checked, check(false), [
+      { ...milk, checked: true },
+    ]);
+    expect(snapshotAgrees([{ ...milk, checked: true }], unchecked)).toBe(false);
+    expect(snapshotAgrees([milk], unchecked)).toBe(true);
+  });
+
+  test("clearing done items rejects a snapshot that still lists them", () => {
+    const accepted = acceptOp(new Map(), { id: "op", intent: "clear-checked" }, [
+      { ...milk, checked: true },
+    ]);
+    expect(snapshotAgrees([{ ...milk, checked: true }], accepted)).toBe(false);
+    expect(snapshotAgrees([], accepted)).toBe(true);
   });
 });

@@ -25,7 +25,7 @@ test("empty draft: Finalise button is not visible", async ({ page, flat }) => {
   ).toHaveCount(0);
 });
 
-test("finalise: confirm modal, redirects to /h/:flatId, items in stock", async ({
+test("finalise: confirm modal, opens the Bring handoff, items in stock", async ({
   page,
   flat,
 }) => {
@@ -45,6 +45,7 @@ test("finalise: confirm modal, redirects to /h/:flatId, items in stock", async (
     .getByRole("button", { name: "Confirm finalise draft" })
     .click();
   await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page.getByRole("link", { name: "Send to Bring!" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Pasta al limone \(serves 4\)/ }),
   ).toBeVisible();
@@ -64,7 +65,7 @@ test("finalise while existing stock: handoff includes only latest draft batch", 
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   // Round 2: a second recipe, finalise → handoff should only include this batch.
   await page.goto("/");
@@ -83,7 +84,8 @@ test("finalise while existing stock: handoff includes only latest draft batch", 
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
 
   // Handoff only shows the just-finalised draft recipe.
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
+  await page.goto(`/h/${flat.id}`);
   await expect(
     page.getByRole("link", { name: /Pasta al limone \(serves 4\)/ }),
   ).toHaveCount(0);
@@ -161,7 +163,7 @@ test("public /h/:flatId renders stock + JSON-LD, no auth required", async ({
   await page.goto("/kitchen");
   await page.getByRole("button", { name: "Finalise draft" }).click();
   await page.getByRole("button", { name: "Confirm finalise draft" }).click();
-  await expect(page).toHaveURL(`/h/${flat.id}`);
+  await expect(page).toHaveURL(/\/h\/[0-9a-f-]{36}$/);
 
   const anon = await browser.newContext();
   const anonPage = await anon.newPage();
