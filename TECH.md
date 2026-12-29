@@ -718,7 +718,9 @@ Marking a stock entry as cooked is the symmetric one-liner:
   cover's https URL (a kptncook API key is added only when the server
   fetches that image). A data URL is also accepted. ChatGPT can pass
   an attached file as `{download_url, file_id}` (`openai/fileParams`);
-  the server downloads `download_url`. A failed fetch or invalid image
+  the server downloads `download_url`. `photoUrl` is accepted as an
+  alias when the cover is a public https URL, including the URL
+  `kochbuch_get_recipe` returns. A failed fetch or invalid image
   does not save the recipe. Edit takes the same value,
   clears the cover with `removePhoto`, or leaves it alone when `photo`
   is omitted. The web form still allows a recipe with no photo.

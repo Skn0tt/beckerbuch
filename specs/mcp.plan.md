@@ -36,6 +36,21 @@ The MCP server exposes OAuth-protected cookbook tools for external clients, incl
   3. Open the app home page and click `MCP Photo Recipe`.
     - expect: An image named `MCP Photo Recipe` is visible.
 
+#### 1.2b. add-recipe-accepts-photo-url-as-an-alias-for-an-https-photo
+
+**File:** `tests/mcp.spec.ts`
+
+**Steps:**
+  1. Mock an https PNG, then log in, approve OAuth, and connect an MCP client.
+  2. List tools.
+    - expect: `kochbuch_add_recipe` still requires `photo`.
+    - expect: The input schema also advertises optional `photoUrl`.
+  3. Call `kochbuch_add_recipe` with `MCP PhotoUrl Alias` and that https URL as `photoUrl`.
+    - expect: The tool result is not an error.
+    - expect: `kochbuch_get_recipe` returns a photo URL containing `/r/<id>/photo`.
+  4. Open the app home page and click `MCP PhotoUrl Alias`.
+    - expect: An image named `MCP PhotoUrl Alias` is visible.
+
 #### 1.3. add-recipe-rejects-a-non-image-https-photo
 
 **File:** `tests/mcp.spec.ts`
@@ -236,7 +251,7 @@ The MCP server exposes OAuth-protected cookbook tools for external clients, incl
 
 **Steps:**
   1. Mock an https PNG, then log in, approve OAuth, connect an MCP client, and add `Photo Patch` with a photo.
-  2. Call `kochbuch_edit_recipe` with that https URL as `photo`.
+  2. Call `kochbuch_edit_recipe` with that https URL as `photoUrl`.
     - expect: The tool result is not an error and references the recipe id and URL.
   3. Call `kochbuch_get_recipe`.
     - expect: The tool result is not an error.

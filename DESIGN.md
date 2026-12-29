@@ -100,6 +100,7 @@ tool exposes the same import path (both sources) for agents. Saving
 that import goes through `kochbuch_add_recipe`, which requires a
 `photo`: the https URL `fetch_recipe` returns, a data URL when the
 import had no image, or a ChatGPT file `{download_url, file_id}`.
+`photoUrl` is accepted as an alias for a public https cover URL.
 `kochbuch_edit_recipe` takes the same value when replacing a cover.
 Fetching
 arbitrary user-supplied URLs is guarded against SSRF (http(s) only;
