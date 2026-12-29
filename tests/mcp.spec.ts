@@ -358,63 +358,6 @@ test.describe("MCP server", () => {
     ).toBeVisible();
   });
 
-  test("add_recipe accepts photoUrl as an alias for an https photo", async ({
-    page,
-    flat,
-    mocks,
-  }) => {
-    await mockHttpsPhoto(
-      mocks,
-      "https://photos.example/alias.png",
-      TINY_PNG,
-      "image/png",
-    );
-    await login(page, flat.user);
-    const result = await runOAuthFlow(page);
-    if (!result.ok) throw new Error("flow failed");
-    const client = await mcpClient(result.tokens.accessToken);
-
-    const listed = await client.listTools();
-    const addTool = listed.tools.find(
-      (entry) => entry.name === "kochbuch_add_recipe",
-    );
-    expect(addTool?.inputSchema.required).toEqual(
-      expect.arrayContaining(["photo"]),
-    );
-    expect(addTool?.inputSchema.properties).toEqual(
-      expect.objectContaining({
-        photo: expect.anything(),
-        photoUrl: expect.anything(),
-      }),
-    );
-
-    const callResult = await client.callTool({
-      name: "kochbuch_add_recipe",
-      arguments: {
-        name: "MCP PhotoUrl Alias",
-        baseQuantity: 2,
-        ingredients: [{ item: "water" }],
-        photoUrl: "https://photos.example/alias.png",
-      },
-    });
-    expect(callResult.isError, textFromToolResult(callResult)).toBeFalsy();
-    const id = recipeRefFromToolResult(callResult).id;
-    const got = await client.callTool({
-      name: "kochbuch_get_recipe",
-      arguments: { id },
-    });
-    expect(
-      jsonFromToolResult<{ photoUrl: string | null }>(got).photoUrl,
-    ).toContain(`/r/${id}/photo`);
-    await client.close();
-
-    await page.goto("/");
-    await page.getByText("MCP PhotoUrl Alias").click();
-    await expect(
-      page.getByRole("img", { name: /MCP PhotoUrl Alias/i }),
-    ).toBeVisible();
-  });
-
   test("add_recipe stores a photo passed as a ChatGPT file", async ({
     page,
     flat,
@@ -993,10 +936,7 @@ test.describe("MCP server", () => {
 
       const addPhoto = await client.callTool({
         name: "kochbuch_edit_recipe",
-        arguments: {
-          id: recipeId,
-          photoUrl: "https://photos.example/edit.png",
-        },
+        arguments: { id: recipeId, photo: "https://photos.example/edit.png" },
       });
       expect(addPhoto.isError).toBeFalsy();
       expect(recipeRefFromToolResult(addPhoto)).toEqual({

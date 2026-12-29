@@ -72,15 +72,6 @@ const photoParam = z
     "Required. Pass fetch_recipe's https URL through unchanged, a data URL, or a ChatGPT file {download_url, file_id}.",
   );
 
-/** Older clients and kochbuch_get_recipe still use photoUrl for a public cover URL. */
-const photoUrlAlias = z
-  .string()
-  .url()
-  .optional()
-  .describe(
-    "Alias for photo when the cover is a public https URL. Prefer photo.",
-  );
-
 /** ChatGPT fills `photo` from an attached file instead of the model copying bytes. */
 const photoFileMeta = {
   "openai/fileParams": ["photo"],
@@ -108,7 +99,6 @@ const addRecipeInput = {
     ),
   sourceUrl: z.string().url().optional().describe("Where the recipe came from"),
   photo: photoParam,
-  photoUrl: photoUrlAlias,
 };
 
 const recipeIdSchema = UUID_SCHEMA.describe("Recipe id");
@@ -171,9 +161,6 @@ const editRecipeInput = {
     .describe(
       "Replace the cover. Omit to leave the current cover. Same value as kochbuch_add_recipe's photo.",
     ),
-  photoUrl: photoUrlAlias.describe(
-    "Alias for photo when replacing the cover with a public https URL. Prefer photo.",
-  ),
   removePhoto: z
     .boolean()
     .default(false)
@@ -593,7 +580,7 @@ async function handle(request: Request): Promise<Response> {
     {
       title: "Add a recipe",
       description:
-        "Add a new recipe to the authenticated user's flat. photo is required: pass fetch_recipe's https URL through unchanged, a data URL, or a ChatGPT file {download_url, file_id}. photoUrl is accepted as an alias when the cover is a public https URL. A call without a photo is rejected and nothing is saved. Returns the recipe id and a URL to view it.",
+        "Add a new recipe to the authenticated user's flat. photo is required: pass fetch_recipe's https URL through unchanged, a data URL, or a ChatGPT file {download_url, file_id}. A call without a photo is rejected and nothing is saved. Returns the recipe id and a URL to view it.",
       inputSchema: addRecipeInput,
       _meta: photoFileMeta,
     },
@@ -880,34 +867,10 @@ async function normalizeToolCallArgs(request: Request): Promise<Request> {
         params.arguments = {};
         changed = true;
       }
-      if (params && aliasPhotoUrlArgument(params)) {
-        changed = true;
-      }
     }
   }
   const nextBody = changed ? JSON.stringify(body) : text;
   return new Request(request, { body: nextBody });
-}
-
-/**
- * `photo` is required on add, but older clients and `kochbuch_get_recipe`
- * still speak `photoUrl`. Copy a lone https `photoUrl` onto `photo` before
- * Zod validation so those calls are not rejected as a missing cover.
- */
-function aliasPhotoUrlArgument(params: Record<string, unknown>): boolean {
-  const name = params.name;
-  if (name !== "kochbuch_add_recipe" && name !== "kochbuch_edit_recipe") {
-    return false;
-  }
-  const args = params.arguments;
-  if (!args || typeof args !== "object" || Array.isArray(args)) return false;
-  const rec = args as Record<string, unknown>;
-  if (rec.photo !== undefined) return false;
-  if (typeof rec.photoUrl !== "string") return false;
-  const photoUrl = rec.photoUrl.trim();
-  if (!photoUrl) return false;
-  rec.photo = photoUrl;
-  return true;
 }
 
 function toolError(message: string) {

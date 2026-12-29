@@ -58,8 +58,7 @@ signed in to your flat first). After approval it can call:
 - `kochbuch_add_recipe` — name, baseQuantity, ingredients, steps,
   optional sourceUrl, and a required `photo`: `fetch_recipe`'s https
   URL, passed through unchanged, a data URL, or a ChatGPT file
-  `{download_url, file_id}`. `photoUrl` is accepted as an alias for a
-  public https cover URL. A call without a photo is rejected.
+  `{download_url, file_id}`. A call without one is rejected.
 - `kochbuch_search_recipes` — free-text search over the flat's collection
 - `kochbuch_get_recipe` — fetch one recipe by id
 - `kochbuch_edit_recipe` — patch name / quantities / ingredients / steps
